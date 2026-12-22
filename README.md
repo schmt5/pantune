@@ -1,35 +1,46 @@
-# React + TypeScript + Vite
+# Pantune
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A tuner for handpan makers. Strike a tone field and Pantune measures its three partials (F1, F2 and F3), shows how far each is from its target in cents, and colours the field on a diagram of the whole instrument. Every strike is kept, per instrument and tuning session, on the device.
 
-Currently, two official plugins are available:
+"Pantune" is a working title. The specification is in [docs/spec-phase-1.md](docs/spec-phase-1.md) (German).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Running it
 
-## React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open http://localhost:5173. The microphone works on localhost and over HTTPS only.
+
+To try it on a phone in the same network:
+
+```bash
+npm run dev:phone
+```
+
+This serves the app over HTTPS with a self-signed certificate; accept the browser's warning once. Installing Pantune as an app and using it offline need a real HTTPS address, so they cannot be tried this way.
+
+Settings → Developer mode adds frequencies in Hz, raw data and test strikes ("Simulate strike", "Play test tone"), so Pantune can be tried without a handpan.
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Development server on localhost |
+| `npm run dev:phone` | Development server in the local network, over HTTPS |
+| `npm test` | Unit tests (Vitest), including the analysis of synthetic strikes |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | Oxlint |
+| `npm run build` | Typecheck and production build with service worker into `dist/` |
+| `npm run preview` | Serve the production build on localhost |
+| `npm run icons` | Regenerate the app icons in `public/` |
+
+## How it is built
+
+- React, TypeScript and Vite, as a progressive web app; no backend.
+- `src/core`: music theory, scales, the analysis of a strike (FFT, peak search around each target, refined between FFT bins) and synthetic test strikes.
+- `src/audio` and `src/worker`: the microphone runs through an audio worklet; strike detection and analysis run in a web worker.
+- `src/data`: instruments, sessions, measurements and settings in IndexedDB (Dexie). Measured frequencies are stored, cents are computed for display.
+- `src/ui`: pages, the handpan diagram, results, spectrum and history.
+- Thresholds and analysis parameters are in `src/core/config.ts`. They are provisional until confirmed on a real handpan.

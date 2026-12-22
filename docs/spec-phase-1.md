@@ -1,6 +1,7 @@
-# Handpan Tuner - Spezifikation Phase 1 (v1.1)
+# Handpan Tuner - Spezifikation Phase 1 (v1.2)
 
 21\. Dez. 2026 - @Thierry — Version 1.1 (Entscheidungen aus der Review eingearbeitet)
+22\. Dez. 2026 — Version 1.2 (Stand der Umsetzung: Harmonic umgesetzt, Datenmodell, PWA, Testmodus)
 
 ## 1. Akustisches Fachwissen
 
@@ -99,7 +100,7 @@ Phase 1 liefert eine App, die den Zustand eines Handpans visuell und zahlenmäss
 ### Ablauf
 
 1. Der Stimmer wählt ein Instrument oder legt ein neues an (Name, Skala, Referenzton).
-2. Er startet eine neue Session (z. B. ein Stimmtermin) oder setzt die letzte fort.
+2. Er setzt die letzte Session fort oder startet mit «New session» eine neue (z. B. für einen neuen Stimmtermin). Schläge landen immer in der neuesten Session; gibt es noch keine, beginnt sie mit dem ersten Schlag.
 3. Er wählt im Handpan-Diagramm die Delle, die er stimmen will.
 4. Die App berechnet die Sollwerte: F1 = Frequenz der Note, F2 = 2 × F1, F3 = 3 × F1 (exaktes Verhältnis 1:2:3, nicht die temperierte Note). Beispiel D4 bei 440 Hz: F1 = 293.66 Hz, F2 = 587.33 Hz, F3 = 880.99 Hz.
 5. Die App hört dauerhaft über das Mikrofon zu. Die Erlaubnis wird einmal erfragt. Wird sie abgelehnt, erscheint ein freundlicher Hinweis («Pantune needs your microphone to measure tones») mit einer Schaltfläche, um erneut anzufragen.
@@ -119,9 +120,9 @@ Ein Umschalter wechselt zwischen zwei Modi. Es ist immer nur ein Modus sichtbar.
 | Modus | F1 gemessen gegen | F2 gemessen gegen | F3 gemessen gegen | Beantwortet |
 | --- | --- | --- | --- | --- |
 | **Target** (Standard) | Soll-F1 | 2 × Soll-F1 | 3 × Soll-F1 | Wie weit ist jeder Teilton von seinem Ziel entfernt? |
-| **Harmonic** (später) | Soll-F1 | 2 × gemessenes F1 | 3 × gemessenes F1 | Ebene 1 (richtiger Ton?) und Ebene 2 (in sich stimmig?) getrennt |
+| **Harmonic** | Soll-F1 | 2 × gemessenes F1 | 3 × gemessenes F1 | Ebene 1 (richtiger Ton?) und Ebene 2 (in sich stimmig?) getrennt |
 
-Die Messung ist in beiden Modi dieselbe, nur die Berechnung der Anzeige unterscheidet sich. **Umgesetzt wird zuerst nur Target.** Harmonic folgt in einem späteren Schritt, der Umschalter erscheint erst dann.
+Die Messung ist in beiden Modi dieselbe, nur die Berechnung der Anzeige unterscheidet sich. Beide Modi sind umgesetzt. Der Umschalter steht oben auf der Stimmseite und in den Session-Ansichten und wirkt auch auf die Farben im Diagramm und in den Listen. Im Modus Harmonic erklärt ein Satz unter den Zahlen, wogegen F2 und F3 gemessen werden.
 
 ### Anzeige — Zahlen
 
@@ -149,10 +150,11 @@ Liegt ein Wert genau auf einer Grenze, zählt die bessere Stufe.
 Ein Frequenzspektrum-Diagramm über die volle Breite, aber mit drei Fokus-Fenstern statt einer linearen Achse:
 
 - Drei Bereiche, je zentriert um den Sollwert von F1, F2 und F3
-- Die Achse jedes Fensters ist in Cent (z. B. ±50 Cent), nicht in Hz
+- Die Achse jedes Fensters ist in Cent, nicht in Hz: sichtbar sind ±50 Cent. Gespeichert werden ±60 Cent (in 0.5-Cent-Schritten, Pegel in dB relativ zum Maximum des Fensters), damit die Sollposition im Modus Harmonic verschoben werden kann.
 - Der Bereich zwischen den Fenstern wird ausgeblendet
 - Jedes Fenster zeigt den gemessenen Peak, die Sollposition (vertikale Linie) und die Toleranzzone. Diese entspricht dem grünen Bereich der Ampel (F1 ±3 Cent, F2/F3 ±5 Cent).
 - Im Modus Harmonic liegt die Sollposition von F2 und F3 beim Vielfachen des gemessenen F1.
+- Liegt der Peak ausserhalb des sichtbaren Bereichs, steht eine gestrichelte Linie am Rand.
 
 Der Stimmer sieht auf einen Blick: Wo ist der Peak? Trifft er die Ziellinie?
 
@@ -184,35 +186,47 @@ Nach einem Durchgang über alle Felder sieht der Stimmer den Zustand des ganzen 
 
 Gespeichert wird lokal im Browser (IndexedDB über Dexie.js), ohne Server und ohne Synchronisation zwischen Geräten.
 
-Datenmodell:
+Datenmodell (umgesetzt):
 
 ```
-Instrument   id, name, scale, referencePitch (440 | 432), createdAt
+Instrument   id, name, scaleId, referencePitch (440 | 432), createdAt
   └─ Session   id, instrumentId, startedAt
        └─ Measurement   id, sessionId, field (z. B. "D4"), timestamp,
-                        f1Hz, f2Hz, f3Hz, Peak-Stärken
+                        referencePitch,
+                        partials: [F1, F2, F3] je { frequency (Hz), amplitude, snrDb }
+                                  oder leer, wenn F2/F3 nicht gefunden wurde,
+                        spectra: [F1, F2, F3] je Spektrumfenster ±60 Cent,
+                        source ("microphone" | "simulation"),
+                        expectedCents (nur bei Testschlägen)
+Settings     displayMode, developerMode, lastInstrumentId, installHintDismissed
 ```
+
+- `referencePitch` steht zusätzlich in jeder Messung, damit alte Messungen gültig bleiben, wenn der Referenzton des Instruments später geändert wird.
+- Die Skala eines Instruments lässt sich nach dem Anlegen nicht mehr ändern, Name und Referenzton schon.
+- Wird ein Instrument gelöscht, werden seine Sessions und Messungen mitgelöscht (mit Bestätigung).
 
 - Gespeichert werden die **gemessenen Frequenzen**, nicht die Cent-Werte. Cent werden erst bei der Anzeige berechnet. So bleiben alte Messungen gültig, wenn sich Modus, Toleranzen oder Darstellung ändern, und die Daten sind die Grundlage für Phase 2.
 - **Verlauf innerhalb einer Session:** Pro Delle zeigt eine chronologische Liste alle Messungen, eine Zeile pro Schlag. So sieht der Stimmer, was seine Schläge bewirkt haben.
 - **Verlauf über Sessions:** Pro Instrument gibt es eine Liste der vergangenen Sessions, die man nur lesend öffnen kann.
-- Einstellungen (Anzeigemodus, zuletzt gewähltes Instrument) werden ebenfalls lokal gespeichert.
+- Einstellungen (Anzeigemodus, Entwicklermodus, zuletzt gewähltes Instrument) werden ebenfalls lokal gespeichert. Beim Öffnen springt die App zum zuletzt gewählten Instrument.
 - Die App bittet den Browser, die Daten dauerhaft zu behalten (`navigator.storage.persist()`). iOS Safari löscht Daten von Websites nach 7 Tagen ohne Nutzung, für eine auf dem Home-Bildschirm installierte PWA gilt das nicht. Die App empfiehlt deshalb die Installation.
-- Umsetzung: Zuerst wird die Session nur im Arbeitsspeicher gehalten. Die Speicherung kommt danach als eigene Schicht hinter einer Schnittstelle dazu.
+- Die Bitte um dauerhafte Speicherung wird beim Anlegen eines Instruments gestellt. Den Stand zeigen die Einstellungen.
 
 ### Messtechnik
 
 - Das Mikrofon wird ohne Browser-Verarbeitung abgegriffen (`echoCancellation`, `noiseSuppression`, `autoGainControl` aus). Das Verhalten muss auf iOS Safari geprüft werden.
 - Da die Sollwerte bekannt sind, sucht die Analyse jeden Peak in einem schmalen Fenster um den Sollwert und interpoliert zwischen den FFT-Bins. Ziel: ±1 Cent Messgenauigkeit bei synthetischen Testsignalen.
 - Frequenzbereich der aktuellen Skalen: F1 ab 138.6 Hz (C#3), F3 bis ca. 1.7 kHz (3 × C#5).
-- Parameter (Schlag-Schwelle, Ausblendzeit, Analysedauer) liegen zentral an einer Stelle und sind leicht anpassbar.
+- Parameter (Schlag-Schwelle, Ausblendzeit, Analysedauer) liegen zentral an einer Stelle und sind leicht anpassbar. Aktuelle Werte: Ausblendzeit 0.5 s, Analysedauer 2.5 s, Suchfenster ±60 Cent um den Sollwert, Peak mindestens 20 dB über dem Rauschen, F1 höchstens 30 dB unter dem stärksten Peak, Schlag-Erkennung bei einem Anstieg um 6 dB. Alle Werte sind vorläufig und müssen am echten Handpan bestätigt werden.
+- Schlag-Erkennung und Analyse laufen in einem Web Worker, damit die Oberfläche während der Analyse flüssig bleibt.
 - Mitschwingende Nachbarfelder, vor allem Oktavfelder, können F2 und F3 verfälschen. Die App weist darauf hin, Nachbarfelder abzudämpfen.
 - Ein Entwicklermodus zeigt zusätzlich Hz-Werte und Rohdaten. Er ist nur für die Entwicklung gedacht und im normalen UI nicht sichtbar.
 
 ### Testen
 
 1. **Synthetische Signale in automatisierten Tests:** Töne mit genau bekannter Abweichung, plus Abklingen, Anschlagsgeräusch, Rauschen und mitschwingende Nachbarfelder. Geprüft wird, ob die Analyse die bekannte Abweichung misst.
-2. **Testmodus im Browser:** Dieselben Signale lassen sich direkt in die Analyse geben oder über Lautsprecher ins Mikrofon spielen. So wird auch die Mikrofonkette auf echten Geräten geprüft.
+2. **Testmodus im Browser:** Im Entwicklermodus gibt «Simulate strike» einen synthetischen Schlag mit zufälliger, bekannter Abweichung direkt in die Analyse; die Abweichung steht als «Expected» neben dem Messwert. «Play test tone» spielt einen solchen Schlag über den Lautsprecher ins Mikrofon. So wird auch die Mikrofonkette auf echten Geräten geprüft.
+   Auf dem Handy wird über HTTPS getestet: `npm run dev:phone` startet den Entwicklungsserver im lokalen Netz mit einem selbst signierten Zertifikat (der Browser warnt einmal).
 3. **Echter Handpan:** erst danach.
 
 ### Tech-Stack
@@ -220,7 +234,7 @@ Instrument   id, name, scale, referencePitch (440 | 432), createdAt
 - React + TypeScript
 - Web Audio API (im Browser eingebaut)
 - Vite als Build-Tool (Projekt bereits aufgesetzt)
-- Progressive Web App (PWA): läuft auf iOS, Android und Desktop ohne App-Store
+- Progressive Web App (PWA): läuft auf iOS, Android und Desktop ohne App-Store. Sie lässt sich installieren und funktioniert danach ohne Verbindung. Eine neue Version wird erst nach Rückfrage («Reload») geladen, damit keine Messung unterbrochen wird. Installieren und offline nutzen geht nur mit einer echten HTTPS-Adresse (oder auf localhost), nicht mit dem selbst signierten Zertifikat des Entwicklungsservers.
 - Dexie.js für IndexedDB
 - Vitest für automatisierte Tests
 - Kein Backend, kein Server
