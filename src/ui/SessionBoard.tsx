@@ -8,6 +8,7 @@ import { formatNote } from './format'
 import { HandpanDiagram } from './HandpanDiagram'
 import { evaluateMeasurement, latestByField } from './measurements'
 import { DeveloperDetails, NoMatchView, ResultView } from './ResultView'
+import { SpectrumView } from './SpectrumView'
 
 interface SessionBoardProps {
   scale: Scale
@@ -97,6 +98,7 @@ export function SessionBoard({
               <>
                 {!isLatest && <p className="board__picked">Showing strike {fieldMeasurements.indexOf(shown) + 1} of {fieldMeasurements.length}</p>}
                 <ResultView measurement={shown} mode={mode} />
+                <SpectrumView measurement={shown} mode={mode} />
                 {developerMode && <DeveloperDetails measurement={shown} mode={mode} />}
               </>
             )}

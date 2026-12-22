@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie'
 import type { PartialMeasurement } from '../core/analysis'
 import type { DisplayMode } from '../core/evaluate'
 import type { ReferencePitch, Triple } from '../core/music'
+import type { SpectrumWindow } from '../core/spectrum'
 
 export interface Instrument {
   id: number
@@ -34,6 +35,8 @@ export interface Measurement {
   /** Reference pitch the targets were based on at the time of the strike. */
   referencePitch: ReferencePitch
   partials: Triple<PartialMeasurement | null>
+  /** Spectrum around each partial's target, for the diagram. */
+  spectra?: Triple<SpectrumWindow>
   source: MeasurementSource
   /** Developer test strikes only: the deviations the synthetic strike was built with. */
   expectedCents?: Triple<number>

@@ -1,4 +1,5 @@
 import type { Triple } from './music'
+import type { SpectrumWindowConfig } from './spectrum'
 
 /** Maximum absolute deviation in cents for each status. Anything above `slight` is bad. */
 export interface StatusThresholds {
@@ -46,6 +47,8 @@ export interface AnalysisConfig {
   minSnrDb: number
   /** F1 may be at most this much weaker than the strongest peak in the spectrum. */
   maxF1BelowStrongestDb: number
+  /** Spectrum slices kept for the diagram, around each partial's target. */
+  spectrum: SpectrumWindowConfig
   onset: OnsetConfig
 }
 
@@ -58,6 +61,7 @@ export const ANALYSIS_CONFIG: AnalysisConfig = {
   noiseBandCents: 300,
   minSnrDb: 20,
   maxF1BelowStrongestDb: 30,
+  spectrum: { rangeCents: 60, stepCents: 0.5, floorDb: -60 },
   onset: {
     frameDuration: 0.01,
     minLevelDb: -50,

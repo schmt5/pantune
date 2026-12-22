@@ -126,6 +126,7 @@ export function useTuner() {
         timestamp: at,
         referencePitch: current.referencePitch,
         partials: result.partials,
+        ...(result.spectra && { spectra: result.spectra }),
         source,
         ...(expectedCents && { expectedCents }),
       })
