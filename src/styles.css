@@ -827,6 +827,14 @@ input {
   text-align: right;
 }
 
+.result__caption {
+  caption-side: bottom;
+  padding-top: 0.5rem;
+  text-align: left;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .result__cents {
   font-variant-numeric: tabular-nums;
   font-size: 1.35rem;

@@ -6,6 +6,7 @@ import { sessionMeasurements } from '../data/repository'
 import { db } from '../data/store'
 import { formatDateTime, formatNote } from './format'
 import { measuredFieldCount } from './measurements'
+import { ModeSwitch } from './ModeSwitch'
 import { NotFound } from './NotFound'
 import { routeHref } from './router'
 import { SessionBoard } from './SessionBoard'
@@ -44,6 +45,9 @@ export function SessionPage({ instrumentId, sessionId, settings }: SessionPagePr
             {measuredFieldCount(scale, measurements)} of {scale.fields.length + 1} fields
             <span className="badge">Read only</span>
           </p>
+        </div>
+        <div className="page__actions">
+          <ModeSwitch mode={settings.displayMode} />
         </div>
       </header>
 

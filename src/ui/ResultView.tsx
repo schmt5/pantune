@@ -1,7 +1,7 @@
 import type { DisplayMode } from '../core/evaluate'
 import { PARTIAL_LABELS } from '../core/music'
 import type { Measurement } from '../data/db'
-import { formatCents, statusLabel } from './format'
+import { formatCents, MODE_DESCRIPTIONS, statusLabel } from './format'
 import { evaluateMeasurement, measurementTargets } from './measurements'
 
 export function NoMatchView({ field }: { field: string }) {
@@ -19,7 +19,9 @@ export function ResultView({ measurement, mode }: { measurement: Measurement; mo
 
   return (
     <table className="result">
-      <caption className="visually-hidden">Deviation of each partial</caption>
+      <caption className={mode === 'harmonic' ? 'result__caption' : 'visually-hidden'}>
+        {mode === 'harmonic' ? `Harmonic: ${MODE_DESCRIPTIONS.harmonic}` : 'Deviation of each partial from its target'}
+      </caption>
       <tbody>
         {PARTIAL_LABELS.map((label, i) => {
           const deviation = deviations[i]

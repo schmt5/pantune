@@ -1,5 +1,13 @@
+import type { DisplayMode } from '../core/evaluate'
 import type { Direction, Status } from '../core/status'
 import { direction } from '../core/status'
+
+export const MODE_LABELS: Record<DisplayMode, string> = { target: 'Target', harmonic: 'Harmonic' }
+
+export const MODE_DESCRIPTIONS: Record<DisplayMode, string> = {
+  target: 'Every partial against its own target.',
+  harmonic: 'F1 against its target, F2 and F3 against 2 × and 3 × the measured F1.',
+}
 
 /** Cents with sign and one decimal, using a real minus sign. */
 export function formatCents(value: number): string {

@@ -5,6 +5,7 @@ import { listSessions, sessionMeasurements } from '../data/repository'
 import { db } from '../data/store'
 import { fieldStatusText, formatDateTime, formatNote } from './format'
 import { evaluateMeasurement, latestByField, measuredFieldCount } from './measurements'
+import { ModeSwitch } from './ModeSwitch'
 import { NotFound } from './NotFound'
 import { routeHref } from './router'
 
@@ -29,6 +30,9 @@ export function SessionsPage({ instrumentId, settings }: { instrumentId: number;
           </p>
           <h1 className="page__title">Sessions</h1>
           <p className="page__subtitle">Earlier sessions can be looked at, but not changed.</p>
+        </div>
+        <div className="page__actions">
+          <ModeSwitch mode={settings.displayMode} />
         </div>
       </header>
 

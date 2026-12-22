@@ -7,6 +7,7 @@ import { db, updateSetting } from '../data/store'
 import { formatDateTime, formatNote } from './format'
 import { measuredFieldCount } from './measurements'
 import { MicPanel } from './MicPanel'
+import { ModeSwitch } from './ModeSwitch'
 import { NotFound } from './NotFound'
 import { routeHref } from './router'
 import { SessionBoard } from './SessionBoard'
@@ -83,6 +84,7 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
           </p>
         </div>
         <div className="page__actions">
+          <ModeSwitch mode={settings.displayMode} />
           <a className="button button--quiet" href={routeHref({ page: 'sessions', instrumentId })}>
             Sessions
           </a>
