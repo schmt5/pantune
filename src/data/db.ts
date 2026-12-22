@@ -1,0 +1,75 @@
+import Dexie, { type EntityTable } from 'dexie'
+import type { PartialMeasurement } from '../core/analysis'
+import type { DisplayMode } from '../core/evaluate'
+import type { ReferencePitch, Triple } from '../core/music'
+
+export interface Instrument {
+  id: number
+  name: string
+  /** Id of one of the scales in core/scales. */
+  scaleId: string
+  referencePitch: ReferencePitch
+  createdAt: number
+}
+
+/** One tuning appointment on one instrument. */
+export interface TuningSession {
+  id: number
+  instrumentId: number
+  startedAt: number
+}
+
+export type MeasurementSource = 'microphone' | 'simulation'
+
+/**
+ * One strike of one tone field. Stores what was measured (Hz), never cents: cents
+ * depend on the display mode and are calculated when shown.
+ */
+export interface Measurement {
+  id: number
+  sessionId: number
+  /** The struck tone field, e.g. "D4". */
+  field: string
+  timestamp: number
+  /** Reference pitch the targets were based on at the time of the strike. */
+  referencePitch: ReferencePitch
+  partials: Triple<PartialMeasurement | null>
+  source: MeasurementSource
+  /** Developer test strikes only: the deviations the synthetic strike was built with. */
+  expectedCents?: Triple<number>
+}
+
+export interface Settings {
+  displayMode: DisplayMode
+  developerMode: boolean
+  lastInstrumentId: number | null
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  displayMode: 'target',
+  developerMode: false,
+  lastInstrumentId: null,
+}
+
+export interface SettingRow<K extends keyof Settings = keyof Settings> {
+  key: K
+  value: Settings[K]
+}
+
+export type PantuneDatabase = Dexie & {
+  instruments: EntityTable<Instrument, 'id'>
+  sessions: EntityTable<TuningSession, 'id'>
+  measurements: EntityTable<Measurement, 'id'>
+  settings: EntityTable<SettingRow, 'key'>
+}
+
+export function openDatabase(name = 'pantune'): PantuneDatabase {
+  const db = new Dexie(name) as PantuneDatabase
+  db.version(1).stores({
+    instruments: '++id, name',
+    sessions: '++id, [instrumentId+startedAt]',
+    measurements: '++id, [sessionId+timestamp]',
+    settings: 'key',
+  })
+  return db
+}
