@@ -34,17 +34,31 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <a className="topbar__brand" href={routeHref({ page: 'instruments' })}>
+          <img className="topbar__logo" src="/favicon.svg" alt="" width="24" height="24" />
           Pantune
         </a>
         <div className="topbar__actions">
-          {tuner.mic.kind === 'on' && (
+          {tuner.mic.kind === 'on' && route.page !== 'tune' && (
             <span className="listening" role="status">
               <span className="listening__dot" aria-hidden="true" />
               Listening
+              <button type="button" className="link-button" onClick={tuner.stop}>
+                Stop
+              </button>
             </span>
           )}
-          <button type="button" className="button button--quiet" onClick={() => setSettingsOpen(true)}>
-            Settings
+          <button type="button" className="icon-button" onClick={() => setSettingsOpen(true)} aria-label="Settings">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M10.3 3.6a1.7 1.7 0 0 1 3.4 0 1.7 1.7 0 0 0 2.6 1.1 1.7 1.7 0 0 1 2.4 2.4 1.7 1.7 0 0 0 1.1 2.6 1.7 1.7 0 0 1 0 3.4 1.7 1.7 0 0 0-1.1 2.6 1.7 1.7 0 0 1-2.4 2.4 1.7 1.7 0 0 0-2.6 1.1 1.7 1.7 0 0 1-3.4 0 1.7 1.7 0 0 0-2.6-1.1 1.7 1.7 0 0 1-2.4-2.4 1.7 1.7 0 0 0-1.1-2.6 1.7 1.7 0 0 1 0-3.4 1.7 1.7 0 0 0 1.1-2.6 1.7 1.7 0 0 1 2.4-2.4 1.7 1.7 0 0 0 2.6-1.1Z"
+              />
+              <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.7" />
+            </svg>
           </button>
         </div>
       </header>

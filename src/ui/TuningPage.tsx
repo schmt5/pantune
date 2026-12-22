@@ -4,9 +4,9 @@ import { findScale } from '../core/scales'
 import type { Settings } from '../data/db'
 import { latestSession, sessionMeasurements, startSession } from '../data/repository'
 import { db, updateSetting } from '../data/store'
-import { formatDateTime, formatNote } from './format'
+import { formatNote, formatShortDateTime } from './format'
+import { ListenBar } from './ListenBar'
 import { measuredFieldCount } from './measurements'
-import { MicPanel } from './MicPanel'
 import { ModeSwitch } from './ModeSwitch'
 import { NotFound } from './NotFound'
 import { routeHref } from './router'
@@ -56,14 +56,6 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
     outcome.target.field === selectedField &&
     (latestOfField === undefined || outcome.at > latestOfField.timestamp)
 
-  const instruction = !selectedField
-    ? null
-    : measuring
-      ? 'Measuring… let it ring.'
-      : mic.kind === 'on'
-        ? `Strike ${formatNote(selectedField)} and let it ring.`
-        : 'Turn on the microphone to measure.'
-
   async function newSession() {
     setStartingSession(true)
     await startSession(db, instrumentId)
@@ -72,45 +64,43 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
   }
 
   return (
-    <div className="page page--wide">
+    <div className="page page--wide page--with-bar">
       <header className="page__header">
-        <div>
-          <p className="page__eyebrow">
-            <a href={routeHref({ page: 'instruments' })}>Instruments</a>
-          </p>
+        <div className="page__heading">
+          <a className="page__back" href={routeHref({ page: 'instruments' })}>
+            Instruments
+          </a>
           <h1 className="page__title">{instrument.name}</h1>
           <p className="page__subtitle">
             {formatNote(scale.name)} · A4 = {instrument.referencePitch} Hz
           </p>
         </div>
-        <div className="page__actions">
-          <ModeSwitch mode={settings.displayMode} />
-          <a className="button button--quiet" href={routeHref({ page: 'sessions', instrumentId })}>
-            Sessions
-          </a>
-        </div>
+        <ModeSwitch mode={settings.displayMode} />
       </header>
 
       <div className="session-bar">
         <p className="session-bar__text">
           {session ? (
             <>
-              Session since {formatDateTime(session.startedAt)} · {measurements.length}{' '}
-              {measurements.length === 1 ? 'strike' : 'strikes'} · {measuredFieldCount(scale, measurements)} of{' '}
-              {scale.fields.length + 1} fields
+              <span className="session-bar__label">Session</span> {formatShortDateTime(session.startedAt)} ·{' '}
+              {measurements.length} {measurements.length === 1 ? 'strike' : 'strikes'} ·{' '}
+              {measuredFieldCount(scale, measurements)}/{scale.fields.length + 1} fields
             </>
           ) : (
             'A new session starts with the first strike.'
           )}
         </p>
-        {session && measurements.length > 0 && (
-          <button type="button" className="button button--quiet" onClick={newSession} disabled={startingSession}>
-            New session
-          </button>
-        )}
+        <div className="session-bar__actions">
+          {session && measurements.length > 0 && (
+            <button type="button" className="link-button" onClick={newSession} disabled={startingSession}>
+              New session
+            </button>
+          )}
+          <a className="link-button" href={routeHref({ page: 'sessions', instrumentId })}>
+            All sessions
+          </a>
+        </div>
       </div>
-
-      <MicPanel mic={mic} onStart={tuner.start} />
 
       <SessionBoard
         scale={scale}
@@ -122,10 +112,16 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
         strikeKey={outcome?.id ?? 0}
         measuring={measuring}
         noMatch={noMatch}
-        instruction={instruction}
-        placeholder={<p className="board__empty">Select the tone field you want to tune.</p>}
+        placeholder={
+          <div className="board__placeholder">
+            <p className="board__placeholder-title">Select a tone field</p>
+            <p className="board__empty">Tap the field you want to tune, then strike it and let it ring.</p>
+          </div>
+        }
+        controls={
+          <ListenBar mic={mic} field={selectedField} measuring={measuring} onStart={tuner.start} onStop={tuner.stop} />
+        }
       >
-        {selectedField && <p className="hint">Mute neighbouring fields for a clean reading.</p>}
         {settings.developerMode && (
           <section className="dev" aria-label="Developer">
             <h3 className="dev__title">Developer</h3>
@@ -141,11 +137,6 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
               >
                 Play test tone
               </button>
-              {mic.kind === 'on' && (
-                <button type="button" className="button" onClick={tuner.stop}>
-                  Stop microphone
-                </button>
-              )}
             </div>
             {mic.kind === 'on' && (
               <p className="dev__info">

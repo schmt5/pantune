@@ -35,7 +35,7 @@ export function InstrumentDialog({ instrument, onSave, onClose }: InstrumentDial
             className="input"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. Customer name or serial number"
+            placeholder="e.g. customer or serial number"
             required
             autoFocus
             maxLength={80}

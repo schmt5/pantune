@@ -1,10 +1,11 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
+import { ANALYSIS_CONFIG } from '../core/config'
 import type { DisplayMode } from '../core/evaluate'
 import type { Scale } from '../core/scales'
 import type { Status } from '../core/status'
 import type { Measurement } from '../data/db'
 import { FieldHistory } from './FieldHistory'
-import { formatNote } from './format'
+import { fieldStatusLabel, formatNote } from './format'
 import { HandpanDiagram } from './HandpanDiagram'
 import { evaluateMeasurement, latestByField } from './measurements'
 import { DeveloperDetails, NoMatchView, ResultView } from './ResultView'
@@ -24,10 +25,10 @@ interface SessionBoardProps {
   measuring?: boolean
   /** Live tuning: the last strike on the selected field matched no tone and is newer than its measurements. */
   noMatch?: boolean
-  /** Line under the field name, e.g. what to do next. */
-  instruction?: ReactNode
   /** Shown instead of a result while no field is selected. */
   placeholder: ReactNode
+  /** Controls under the instrument, e.g. the microphone. */
+  controls?: ReactNode
   /** Extra content below the result, e.g. developer tools. */
   children?: ReactNode
 }
@@ -46,11 +47,13 @@ export function SessionBoard({
   strikeKey = 0,
   measuring = false,
   noMatch = false,
-  instruction,
   placeholder,
+  controls,
   children,
 }: SessionBoardProps) {
   const [picked, setPicked] = useState<{ id: number; strikeKey: number } | null>(null)
+  const detail = useRef<HTMLDivElement>(null)
+  const fieldHeader = useRef<HTMLElement>(null)
 
   const statuses = new Map<string, Status | null>()
   for (const [field, measurement] of latestByField(measurements)) {
@@ -62,10 +65,12 @@ export function SessionBoard({
     picked && picked.strikeKey === strikeKey ? fieldMeasurements.find((m) => m.id === picked.id) : undefined
   const shown = pickedMeasurement ?? (noMatch ? undefined : fieldMeasurements.at(-1))
   const isLatest = shown !== undefined && shown === fieldMeasurements.at(-1)
+  const shownStatus = shown && !measuring ? evaluateMeasurement(shown, mode).status : null
 
   function selectField(field: string) {
     setPicked(null)
     onSelectField(field)
+    requestAnimationFrame(() => revealDetail(detail.current))
   }
 
   return (
@@ -80,23 +85,32 @@ export function SessionBoard({
           onSelect={selectField}
         />
         <Legend />
+        {controls}
       </div>
 
-      <div className="board__detail" aria-live="polite">
+      <div className="board__detail" ref={detail} aria-live="polite">
         {selectedField === null ? (
           placeholder
         ) : (
           <>
-            <header className="board__field">
+            <header className="board__field" ref={fieldHeader}>
               <h2 className="board__note">{formatNote(selectedField)}</h2>
               {selectedField === scale.ding && <span className="board__badge">Ding</span>}
+              {shownStatus && <span className={`chip chip--${shownStatus}`}>{fieldStatusLabel(shownStatus)}</span>}
             </header>
-            {instruction && <p className={`board__instruction${measuring ? ' is-measuring' : ''}`}>{instruction}</p>}
 
+            {measuring && <MeasuringView />}
             {!measuring && noMatch && !pickedMeasurement && <NoMatchView field={formatNote(selectedField)} />}
             {!measuring && shown && (
               <>
-                {!isLatest && <p className="board__picked">Showing strike {fieldMeasurements.indexOf(shown) + 1} of {fieldMeasurements.length}</p>}
+                {!isLatest && (
+                  <p className="board__picked">
+                    Strike {fieldMeasurements.indexOf(shown) + 1} of {fieldMeasurements.length}
+                    <button type="button" className="link-button" onClick={() => setPicked(null)}>
+                      Show latest
+                    </button>
+                  </p>
+                )}
                 <ResultView measurement={shown} mode={mode} />
                 <SpectrumView measurement={shown} mode={mode} />
                 {developerMode && <DeveloperDetails measurement={shown} mode={mode} />}
@@ -111,11 +125,48 @@ export function SessionBoard({
               measurements={fieldMeasurements}
               mode={mode}
               shownId={shown?.id ?? null}
-              onShow={(id) => setPicked({ id, strikeKey })}
+              onShow={(id) => {
+                setPicked({ id, strikeKey })
+                requestAnimationFrame(() => revealResult(fieldHeader.current))
+              }}
             />
           </>
         )}
         {children}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * On phones the result sits below the instrument: after a field is picked, scroll just far
+ * enough that the top of the result is in view above the listen bar.
+ */
+function revealDetail(detail: HTMLElement | null) {
+  if (!detail || window.matchMedia('(min-width: 56rem)').matches) return
+  const visibleBottom = window.innerHeight - 110
+  const wanted = 280
+  const top = detail.getBoundingClientRect().top
+  if (top <= visibleBottom - wanted) return
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollBy({ top: top - (visibleBottom - wanted), behavior: reduceMotion ? 'auto' : 'smooth' })
+}
+
+/** After a strike is picked from the history below the result, bring the result back into view. */
+function revealResult(header: HTMLElement | null) {
+  if (!header || header.getBoundingClientRect().top >= 0) return
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  header.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' })
+}
+
+/** Shown while a strike rings: fills up over the time the analysis needs. */
+function MeasuringView() {
+  const seconds = ANALYSIS_CONFIG.settleTime + ANALYSIS_CONFIG.analysisDuration
+  return (
+    <div className="measuring" role="status">
+      <p className="measuring__text">Measuring… let it ring.</p>
+      <div className="measuring__track">
+        <div className="measuring__bar" style={{ animationDuration: `${seconds}s` }} />
       </div>
     </div>
   )

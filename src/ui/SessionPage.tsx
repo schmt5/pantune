@@ -34,11 +34,10 @@ export function SessionPage({ instrumentId, sessionId, settings }: SessionPagePr
   return (
     <div className="page page--wide">
       <header className="page__header">
-        <div>
-          <p className="page__eyebrow">
-            <a href={routeHref({ page: 'tune', instrumentId })}>{instrument.name}</a> ·{' '}
-            <a href={routeHref({ page: 'sessions', instrumentId })}>Sessions</a>
-          </p>
+        <div className="page__heading">
+          <a className="page__back" href={routeHref({ page: 'sessions', instrumentId })}>
+            {instrument.name} sessions
+          </a>
           <h1 className="page__title">{formatDateTime(session.startedAt)}</h1>
           <p className="page__subtitle">
             {formatNote(scale.name)} · {measurements.length} {measurements.length === 1 ? 'strike' : 'strikes'} ·{' '}
@@ -46,9 +45,7 @@ export function SessionPage({ instrumentId, sessionId, settings }: SessionPagePr
             <span className="badge">Read only</span>
           </p>
         </div>
-        <div className="page__actions">
-          <ModeSwitch mode={settings.displayMode} />
-        </div>
+        <ModeSwitch mode={settings.displayMode} />
       </header>
 
       <SessionBoard
@@ -58,7 +55,12 @@ export function SessionPage({ instrumentId, sessionId, settings }: SessionPagePr
         developerMode={settings.developerMode}
         selectedField={selectedField}
         onSelectField={setSelectedField}
-        placeholder={<p className="board__empty">Select a tone field to see its strikes.</p>}
+        placeholder={
+          <div className="board__placeholder">
+            <p className="board__placeholder-title">Select a tone field</p>
+            <p className="board__empty">Tap a field to see its strikes in this session.</p>
+          </div>
+        }
       />
     </div>
   )

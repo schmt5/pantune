@@ -24,6 +24,12 @@ export function statusLabel(status: Status, deviation: number): string {
 }
 
 const STATUS_NAMES: Record<Status, string> = { good: 'in tune', slight: 'slightly off', bad: 'off' }
+const STATUS_LABELS: Record<Status, string> = { good: 'In tune', slight: 'Slightly off', bad: 'Off' }
+
+/** Status of a whole tone field, as a label. */
+export function fieldStatusLabel(status: Status): string {
+  return STATUS_LABELS[status]
+}
 
 /** Status of a whole tone field in words, for screen readers. */
 export function fieldStatusText(status: Status | null | undefined): string {
@@ -46,6 +52,14 @@ export function formatTime(timestamp: number): string {
 
 export function formatDateTime(timestamp: number): string {
   return dateTime.format(timestamp)
+}
+
+const shortDateTime = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+/** Day and time, with the year only when it is not this year. */
+export function formatShortDateTime(timestamp: number, now = Date.now()): string {
+  const sameYear = new Date(timestamp).getFullYear() === new Date(now).getFullYear()
+  return sameYear ? shortDateTime.format(timestamp) : dateTime.format(timestamp)
 }
 
 /** Note name with proper accidentals, e.g. "Bb3" → "B♭3", "C#4" → "C♯4". */

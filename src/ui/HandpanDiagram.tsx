@@ -80,7 +80,13 @@ export function HandpanDiagram({ ding, fields, statuses, selected, measuring = f
       role="group"
       aria-label="Tone fields"
     >
-      <circle className="handpan__shell" r={SHELL_RADIUS} />
+      <defs>
+        <radialGradient id="handpan-shell" cx="45%" cy="40%" r="65%">
+          <stop offset="0%" className="handpan__shell-light" />
+          <stop offset="100%" className="handpan__shell-dark" />
+        </radialGradient>
+      </defs>
+      <circle className="handpan__shell" r={SHELL_RADIUS} fill="url(#handpan-shell)" />
       <circle className="handpan__shoulder" r={SHELL_RADIUS - 12} />
       {layoutFields(fields).map((placement) => (
         <Field

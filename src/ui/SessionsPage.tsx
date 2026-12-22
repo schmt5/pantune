@@ -1,10 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { findScale, scaleNotes } from '../core/scales'
+import { findScale } from '../core/scales'
+import type { Status } from '../core/status'
 import type { Settings } from '../data/db'
 import { listSessions, sessionMeasurements } from '../data/repository'
 import { db } from '../data/store'
-import { fieldStatusText, formatDateTime, formatNote } from './format'
+import { formatDateTime } from './format'
 import { evaluateMeasurement, latestByField, measuredFieldCount } from './measurements'
+import { MiniHandpan } from './MiniHandpan'
 import { ModeSwitch } from './ModeSwitch'
 import { NotFound } from './NotFound'
 import { routeHref } from './router'
@@ -24,16 +26,14 @@ export function SessionsPage({ instrumentId, settings }: { instrumentId: number;
   return (
     <div className="page">
       <header className="page__header">
-        <div>
-          <p className="page__eyebrow">
-            <a href={routeHref({ page: 'tune', instrumentId })}>{instrument.name}</a>
-          </p>
+        <div className="page__heading">
+          <a className="page__back" href={routeHref({ page: 'tune', instrumentId })}>
+            {instrument.name}
+          </a>
           <h1 className="page__title">Sessions</h1>
           <p className="page__subtitle">Earlier sessions can be looked at, but not changed.</p>
         </div>
-        <div className="page__actions">
-          <ModeSwitch mode={settings.displayMode} />
-        </div>
+        <ModeSwitch mode={settings.displayMode} />
       </header>
 
       {sessions.length === 0 ? (
@@ -47,16 +47,20 @@ export function SessionsPage({ instrumentId, settings }: { instrumentId: number;
       ) : (
         <ul className="cards">
           {sessions.map(({ session, measurements }, index) => {
-            const latest = latestByField(measurements)
+            const statuses = new Map<string, Status | null>()
+            for (const [field, measurement] of latestByField(measurements)) {
+              statuses.set(field, evaluateMeasurement(measurement, settings.displayMode).status)
+            }
             const isCurrent = index === 0
             return (
               <li key={session.id} className="card">
                 <a
-                  className="card__link"
+                  className="card__link card__link--with-picture"
                   href={routeHref(
                     isCurrent ? { page: 'tune', instrumentId } : { page: 'session', instrumentId, sessionId: session.id },
                   )}
                 >
+                  <MiniHandpan ding={scale.ding} fields={scale.fields} statuses={statuses} />
                   <span className="card__title">
                     {formatDateTime(session.startedAt)}
                     {isCurrent && <span className="badge">Current</span>}
@@ -64,21 +68,6 @@ export function SessionsPage({ instrumentId, settings }: { instrumentId: number;
                   <span className="card__meta">
                     {measurements.length} {measurements.length === 1 ? 'strike' : 'strikes'} ·{' '}
                     {measuredFieldCount(scale, measurements)} of {scale.fields.length + 1} fields
-                  </span>
-                  <span className="dots" aria-label="Latest status of every field">
-                    {scaleNotes(scale).map((note) => {
-                      const measurement = latest.get(note)
-                      const status = measurement ? evaluateMeasurement(measurement, settings.displayMode).status : null
-                      return (
-                        <span
-                          key={note}
-                          className={`dot dot--${status ?? 'none'}`}
-                          title={`${formatNote(note)}: ${fieldStatusText(status)}`}
-                          aria-label={`${formatNote(note)}: ${fieldStatusText(status)}`}
-                          role="img"
-                        />
-                      )
-                    })}
                   </span>
                 </a>
               </li>
