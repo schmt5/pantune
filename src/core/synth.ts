@@ -117,3 +117,35 @@ export function handpanTone(targets: Triple<number>, options: HandpanToneOptions
   }
   return partials
 }
+
+export interface TestStrikeOptions {
+  sampleRate: number
+  /** Makes the strike repeatable: same seed, same noise and phases. */
+  seed: number
+  /**
+   * A strike to play through the speakers: starts almost at once and leaves out
+   * background noise, because the room adds its own.
+   */
+  forSpeaker?: boolean
+}
+
+/**
+ * A realistic strike of one tone field for the in-app test mode: the partials with the
+ * given deviations, untuned metal modes, the click of the strike and background noise.
+ */
+export function testStrike(
+  targets: Triple<number>,
+  deviations: Triple<number>,
+  { sampleRate, seed, forSpeaker = false }: TestStrikeOptions,
+): Float32Array {
+  const random = createRandom(seed)
+  return synthesizeStrike({
+    partials: handpanTone(targets, { deviations, otherModes: true, random }),
+    sampleRate,
+    duration: forSpeaker ? 4 : 3.5,
+    preSilence: forSpeaker ? 0.05 : 0.3,
+    noiseLevel: forSpeaker ? 0 : 0.002,
+    attackNoise: forSpeaker ? { amplitude: 0.3, decay: 0.02 } : { amplitude: 0.6, decay: 0.03 },
+    seed: Math.floor(random() * 2 ** 32),
+  })
+}
