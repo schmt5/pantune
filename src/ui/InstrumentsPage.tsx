@@ -1,17 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { findScale } from '../core/scales'
-import type { Instrument } from '../data/db'
+import type { Instrument, Settings } from '../data/db'
 import { createInstrument, deleteInstrument, latestSession, listInstruments, updateInstrument } from '../data/repository'
 import { db, requestPersistentStorage } from '../data/store'
 import { ConfirmDialog } from './Dialog'
 import { formatDateTime, formatNote } from './format'
+import { InstallHint } from './InstallHint'
 import { InstrumentDialog } from './InstrumentDialog'
 import { navigate, routeHref } from './router'
 
 type Editing = { kind: 'new' } | { kind: 'edit'; instrument: Instrument } | { kind: 'delete'; instrument: Instrument }
 
-export function InstrumentsPage() {
+export function InstrumentsPage({ settings }: { settings: Settings }) {
   const instruments = useLiveQuery(async () => {
     const all = await listInstruments(db)
     return Promise.all(
@@ -42,6 +43,8 @@ export function InstrumentsPage() {
           </button>
         )}
       </header>
+
+      {!settings.installHintDismissed && <InstallHint />}
 
       {instruments.length === 0 ? (
         <div className="empty">

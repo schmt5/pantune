@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Settings } from '../data/db'
 import { updateSetting } from '../data/store'
 import { Dialog } from './Dialog'
+import { isIos, useInstall } from './install'
 
 function usePersistentStorage(): boolean | null {
   const [persisted, setPersisted] = useState<boolean | null>(null)
@@ -17,6 +18,7 @@ function usePersistentStorage(): boolean | null {
 
 export function SettingsDialog({ settings, onClose }: { settings: Settings; onClose(): void }) {
   const persisted = usePersistentStorage()
+  const { installed, install } = useInstall()
 
   return (
     <Dialog title="Settings" onClose={onClose}>
@@ -41,6 +43,14 @@ export function SettingsDialog({ settings, onClose }: { settings: Settings; onCl
             {persisted === false &&
               'The browser may delete them when space runs low, or on iPhone after a week without use. Installing Pantune on the home screen prevents that.'}
           </span>
+          {!installed && install && (
+            <button type="button" className="button" onClick={install}>
+              Install Pantune
+            </button>
+          )}
+          {!installed && !install && isIos() && (
+            <span className="form__hint">To install on iPhone or iPad: in Safari, tap Share, then “Add to Home Screen”.</span>
+          )}
         </div>
       </div>
       <div className="dialog__actions">

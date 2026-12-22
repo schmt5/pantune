@@ -46,12 +46,15 @@ export interface Settings {
   displayMode: DisplayMode
   developerMode: boolean
   lastInstrumentId: number | null
+  /** The recommendation to install Pantune was put aside. */
+  installHintDismissed: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   displayMode: 'target',
   developerMode: false,
   lastInstrumentId: null,
+  installHintDismissed: false,
 }
 
 export interface SettingRow<K extends keyof Settings = keyof Settings> {

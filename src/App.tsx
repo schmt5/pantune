@@ -6,6 +6,7 @@ import { SessionPage } from './ui/SessionPage'
 import { SessionsPage } from './ui/SessionsPage'
 import { SettingsDialog } from './ui/SettingsDialog'
 import { TuningPage } from './ui/TuningPage'
+import { UpdateBanner } from './ui/UpdateBanner'
 import { useTuner } from './ui/useTuner'
 
 export default function App() {
@@ -50,7 +51,7 @@ export default function App() {
 
       <main className="app__main">
         {settings === undefined ? null : route.page === 'instruments' ? (
-          <InstrumentsPage />
+          <InstrumentsPage settings={settings} />
         ) : route.page === 'tune' ? (
           <TuningPage key={route.instrumentId} instrumentId={route.instrumentId} tuner={tuner} settings={settings} />
         ) : route.page === 'sessions' ? (
@@ -65,6 +66,7 @@ export default function App() {
         ) : null}
       </main>
 
+      <UpdateBanner />
       {settingsOpen && settings && <SettingsDialog settings={settings} onClose={() => setSettingsOpen(false)} />}
     </div>
   )

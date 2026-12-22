@@ -154,6 +154,7 @@ describe('settings', () => {
       displayMode: 'target',
       developerMode: false,
       lastInstrumentId: null,
+      installHintDismissed: false,
     })
     await saveSetting(db, 'displayMode', 'harmonic')
     await saveSetting(db, 'developerMode', true)
@@ -162,6 +163,7 @@ describe('settings', () => {
       displayMode: 'harmonic',
       developerMode: true,
       lastInstrumentId: 7,
+      installHintDismissed: false,
     })
   })
 })
