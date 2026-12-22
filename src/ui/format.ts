@@ -1,0 +1,46 @@
+import type { Direction, Status } from '../core/status'
+import { direction } from '../core/status'
+
+/** Cents with sign and one decimal, using a real minus sign. */
+export function formatCents(value: number): string {
+  const rounded = Math.round(value * 10) / 10
+  if (rounded === 0) return '0.0'
+  return `${rounded > 0 ? '+' : '−'}${Math.abs(rounded).toFixed(1)}`
+}
+
+const DIRECTION_LABELS: Record<Direction, string> = { sharp: 'Sharp', flat: 'Flat', exact: 'In tune' }
+
+/** Short verdict for one partial: in tune, or which way it is off. */
+export function statusLabel(status: Status, deviation: number): string {
+  return status === 'good' ? 'In tune' : DIRECTION_LABELS[direction(deviation)]
+}
+
+const STATUS_NAMES: Record<Status, string> = { good: 'in tune', slight: 'slightly off', bad: 'off' }
+
+/** Status of a whole tone field in words, for screen readers. */
+export function fieldStatusText(status: Status | null | undefined): string {
+  return status ? STATUS_NAMES[status] : 'not measured'
+}
+
+const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const dateTime = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+export function formatTime(timestamp: number): string {
+  return time.format(timestamp)
+}
+
+export function formatDateTime(timestamp: number): string {
+  return dateTime.format(timestamp)
+}
+
+/** Note name with proper accidentals, e.g. "Bb3" → "B♭3", "C#4" → "C♯4". */
+export function formatNote(note: string): string {
+  return note.replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯')
+}

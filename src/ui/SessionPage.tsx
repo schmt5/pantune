@@ -1,0 +1,61 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import { findScale } from '../core/scales'
+import type { Settings } from '../data/db'
+import { sessionMeasurements } from '../data/repository'
+import { db } from '../data/store'
+import { formatDateTime, formatNote } from './format'
+import { measuredFieldCount } from './measurements'
+import { NotFound } from './NotFound'
+import { routeHref } from './router'
+import { SessionBoard } from './SessionBoard'
+
+interface SessionPageProps {
+  instrumentId: number
+  sessionId: number
+  settings: Settings
+}
+
+/** A past session, read-only. */
+export function SessionPage({ instrumentId, sessionId, settings }: SessionPageProps) {
+  const data = useLiveQuery(async () => {
+    const [instrument, session] = await Promise.all([db.instruments.get(instrumentId), db.sessions.get(sessionId)])
+    if (!instrument || !session || session.instrumentId !== instrumentId) return null
+    return { instrument, session, measurements: await sessionMeasurements(db, sessionId) }
+  }, [instrumentId, sessionId])
+  const [selectedField, setSelectedField] = useState<string | null>(null)
+
+  if (data === undefined) return null
+  const scale = data && findScale(data.instrument.scaleId)
+  if (!data || !scale) return <NotFound what="session" />
+  const { instrument, session, measurements } = data
+
+  return (
+    <div className="page page--wide">
+      <header className="page__header">
+        <div>
+          <p className="page__eyebrow">
+            <a href={routeHref({ page: 'tune', instrumentId })}>{instrument.name}</a> ·{' '}
+            <a href={routeHref({ page: 'sessions', instrumentId })}>Sessions</a>
+          </p>
+          <h1 className="page__title">{formatDateTime(session.startedAt)}</h1>
+          <p className="page__subtitle">
+            {formatNote(scale.name)} · {measurements.length} {measurements.length === 1 ? 'strike' : 'strikes'} ·{' '}
+            {measuredFieldCount(scale, measurements)} of {scale.fields.length + 1} fields
+            <span className="badge">Read only</span>
+          </p>
+        </div>
+      </header>
+
+      <SessionBoard
+        scale={scale}
+        measurements={measurements}
+        mode={settings.displayMode}
+        developerMode={settings.developerMode}
+        selectedField={selectedField}
+        onSelectField={setSelectedField}
+        placeholder={<p className="board__empty">Select a tone field to see its strikes.</p>}
+      />
+    </div>
+  )
+}

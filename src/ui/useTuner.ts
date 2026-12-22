@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   type MicrophoneErrorKind,
   MicrophoneError,
@@ -10,6 +10,9 @@ import type { StrikeAnalysis } from '../core/analysis'
 import { partialTargets, type ReferencePitch, type Triple } from '../core/music'
 import type { ListenerEvent } from '../core/strikeListener'
 import { testStrike } from '../core/synth'
+import type { Measurement, MeasurementSource } from '../data/db'
+import { recordMeasurement } from '../data/repository'
+import { db } from '../data/store'
 import { AnalysisClient } from '../worker/analysisClient'
 
 export type MicState =
@@ -18,22 +21,36 @@ export type MicState =
   | { kind: 'on'; sampleRate: number; settings: MediaTrackSettings }
   | { kind: 'error'; error: MicrophoneErrorKind }
 
-export interface Measurement {
-  note: string
-  targets: Triple<number>
-  analysis: StrikeAnalysis
-  source: 'microphone' | 'simulation'
-  /** Deviations a synthetic test strike was built with, to compare against. */
-  expected?: Triple<number>
+/** The tone field strikes are currently measured for. */
+export interface TuneTarget {
+  instrumentId: number
+  field: string
+  referencePitch: ReferencePitch
 }
 
-interface Selection {
-  note: string | null
-  reference: ReferencePitch
+export interface StrikeOutcome {
+  /** Counts up with every strike, so that a view can tell a new outcome from one it has seen. */
+  id: number
+  /** When the result came in. */
+  at: number
+  target: TuneTarget
+  /** The stored measurement; null if no matching tone was detected (nothing is stored then). */
+  measurement: Measurement | null
 }
 
-function targetsOf({ note, reference }: Selection): Triple<number> | null {
-  return note ? partialTargets(note, reference) : null
+function sameTarget(a: TuneTarget | null, b: TuneTarget | null): boolean {
+  return (
+    a === b ||
+    (a !== null &&
+      b !== null &&
+      a.instrumentId === b.instrumentId &&
+      a.field === b.field &&
+      a.referencePitch === b.referencePitch)
+  )
+}
+
+function targetsOf(target: TuneTarget | null): Triple<number> | null {
+  return target ? partialTargets(target.field, target.referencePitch) : null
 }
 
 /** Random test deviations: F1 within ±10 cents, F2 and F3 within ±20 cents. */
@@ -42,37 +59,43 @@ function randomDeviations(): Triple<number> {
   return [spread(10), spread(20), spread(20)]
 }
 
-/** Microphone, strike detection and analysis for the selected tone field. */
+/**
+ * Microphone, strike detection and analysis. Strikes are measured for the current
+ * target and stored in its instrument's latest session.
+ */
 export function useTuner() {
-  const [selection, setSelection] = useState<Selection>({ note: null, reference: 440 })
   const [mic, setMic] = useState<MicState>({ kind: 'off' })
   const [measuring, setMeasuring] = useState(false)
-  const [measurement, setMeasurement] = useState<Measurement | null>(null)
+  const [outcome, setOutcome] = useState<StrikeOutcome | null>(null)
 
   const session = useRef<MicrophoneSession | null>(null)
   const analysis = useRef<AnalysisClient | null>(null)
-  const current = useRef(selection)
+  const target = useRef<TuneTarget | null>(null)
   const expected = useRef<Triple<number> | undefined>(undefined)
+  const outcomeCount = useRef(0)
 
   useEffect(() => {
     const client = new AnalysisClient((event) => handleEvent(event))
-    client.setTargets(targetsOf(current.current))
+    client.setTargets(targetsOf(target.current))
     analysis.current = client
     return () => {
       void session.current?.stop()
       session.current = null
       client.dispose()
       analysis.current = null
+      setMic({ kind: 'off' })
     }
     // handleEvent only reads refs and state setters, so the first one stays valid.
   }, [])
 
-  function updateSelection(next: Selection) {
-    current.current = next
-    setSelection(next)
+  // Stable, so that views can call it from effects without re-running them.
+  const setTarget = useCallback((next: TuneTarget | null) => {
+    if (sameTarget(target.current, next)) return
+    target.current = next
+    expected.current = undefined
     setMeasuring(false)
     analysis.current?.setTargets(targetsOf(next))
-  }
+  }, [])
 
   function handleEvent(event: ListenerEvent) {
     if (event.type === 'strike') {
@@ -80,18 +103,34 @@ export function useTuner() {
       return
     }
     setMeasuring(false)
-    const { note } = current.current
-    const targets = targetsOf(current.current)
-    // The selection may have changed while the worker was still analysing.
-    if (!note || !targets || targets.some((t, i) => t !== event.targets[i])) return
-    setMeasurement({
-      note,
-      targets: event.targets,
-      analysis: event.analysis,
-      source: 'microphone',
-      expected: expected.current,
-    })
+    void finish(event.targets, event.analysis, 'microphone', expected.current)
     expected.current = undefined
+  }
+
+  async function finish(
+    targets: Triple<number>,
+    result: StrikeAnalysis,
+    source: MeasurementSource,
+    expectedCents: Triple<number> | undefined,
+  ) {
+    const current = target.current
+    const currentTargets = targetsOf(current)
+    // The selection may have changed while the worker was still analysing.
+    if (!current || !currentTargets || currentTargets.some((t, i) => t !== targets[i])) return
+
+    const at = Date.now()
+    let measurement: Measurement | null = null
+    if (result.matched) {
+      measurement = await recordMeasurement(db, current.instrumentId, {
+        field: current.field,
+        timestamp: at,
+        referencePitch: current.referencePitch,
+        partials: result.partials,
+        source,
+        ...(expectedCents && { expectedCents }),
+      })
+    }
+    setOutcome({ id: ++outcomeCount.current, at, target: current, measurement })
   }
 
   async function start() {
@@ -115,20 +154,30 @@ export function useTuner() {
     }
   }
 
-  /** Analyses a synthetic strike directly, without microphone. */
-  async function simulate() {
-    const { note } = current.current
-    const targets = targetsOf(current.current)
-    if (!note || !targets || !analysis.current) return
-    const deviations = randomDeviations()
-    const result = await analysis.current.simulate(targets, deviations)
-    if (current.current.note !== note) return
-    setMeasurement({ note, targets, analysis: result, source: 'simulation', expected: deviations })
+  async function stop() {
+    const current = session.current
+    if (!current) return
+    session.current = null
+    analysis.current?.stop()
+    setMeasuring(false)
+    setMic({ kind: 'off' })
+    await current.stop()
   }
 
-  /** Plays a synthetic strike through the speakers, to be picked up by the microphone. */
+  /** Developer mode: analyses a synthetic strike directly, without microphone. */
+  async function simulate() {
+    const targets = targetsOf(target.current)
+    if (!targets || !analysis.current) return
+    const deviations = randomDeviations()
+    setMeasuring(true)
+    const result = await analysis.current.simulate(targets, deviations)
+    setMeasuring(false)
+    await finish(targets, result, 'simulation', deviations)
+  }
+
+  /** Developer mode: plays a synthetic strike through the speakers, for the microphone to pick up. */
   function playTestTone() {
-    const targets = targetsOf(current.current)
+    const targets = targetsOf(target.current)
     if (!session.current || !targets) return
     const deviations = randomDeviations()
     const { context, sampleRate } = session.current
@@ -141,17 +190,7 @@ export function useTuner() {
     playSamples(context, samples, sampleRate)
   }
 
-  return {
-    note: selection.note,
-    reference: selection.reference,
-    selectNote: (note: string | null) => updateSelection({ ...current.current, note }),
-    selectReference: (reference: ReferencePitch) =>
-      updateSelection({ ...current.current, reference }),
-    mic,
-    start,
-    measuring,
-    measurement,
-    simulate,
-    playTestTone,
-  }
+  return { mic, start, stop, setTarget, measuring, outcome, simulate, playTestTone }
 }
+
+export type Tuner = ReturnType<typeof useTuner>
