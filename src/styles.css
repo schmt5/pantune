@@ -157,6 +157,54 @@ input {
   border-radius: 6px;
 }
 
+.topbar__title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--border-strong);
+}
+
+.topbar__name {
+  font-size: 1.15rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar__facts {
+  flex: none;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* On phones the logo stands for the app, to leave the room to the instrument. */
+@media (max-width: 40rem) {
+  .topbar:has(.topbar__title) .topbar__app {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .topbar__title {
+    display: grid;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .topbar__name {
+    font-size: 1rem;
+  }
+
+  .topbar__facts {
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+}
+
 .icon-button {
   display: inline-grid;
   place-items: center;
@@ -229,7 +277,8 @@ input {
 
 .app__main {
   --gutter: max(1rem, env(safe-area-inset-left));
-  padding: 1.25rem var(--gutter) max(2rem, env(safe-area-inset-bottom));
+  --space-above: 1.25rem;
+  padding: var(--space-above) var(--gutter) max(2rem, env(safe-area-inset-bottom));
 }
 
 /* Update banner */
@@ -292,10 +341,6 @@ input {
   display: grid;
   gap: 0.1rem;
   min-width: 0;
-}
-
-.page__facts {
-  color: var(--muted);
 }
 
 .page__back {
@@ -833,7 +878,7 @@ input {
   flex: none;
 }
 
-/* Tuning board: instrument, values of the selected field, and the chart at the bottom */
+/* Tuning board: instrument, values of the selected field, and the chart above them */
 
 .board {
   display: grid;
@@ -846,8 +891,26 @@ input {
   margin-inline: calc(-1 * var(--gutter));
 }
 
+/* The chart follows the app's header without a gap. */
+.page--tuning .board__chart {
+  margin-top: calc(-1 * var(--space-above));
+}
+
+.page--tuning .spectrum {
+  border-top: 0;
+}
+
+/* Low enough that chart and instrument fit on the screen of a phone together. */
 @media (max-width: 55.99rem) {
-  .board__chart:has(> .is-empty) {
+  .spectrum .spectrum__zooms {
+    height: 7rem;
+  }
+
+  .spectrum .spectrum__overview {
+    height: 3rem;
+  }
+
+  .spectrum .spectrum__caption {
     display: none;
   }
 }
@@ -858,25 +921,25 @@ input {
     --gap: 1.75rem;
     --third: calc((min(72rem, 100%) - var(--gap)) / 3);
     grid-template-columns: minmax(0, 1fr) var(--third) var(--gap) calc(2 * var(--third)) minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto;
+    grid-template-rows: auto 1fr auto;
     column-gap: 0;
   }
 
   .board__instrument {
-    grid-area: 1 / 2 / span 2 / auto;
+    grid-area: 2 / 2 / span 2 / auto;
   }
 
   .board__detail {
-    grid-area: 1 / 4;
+    grid-area: 2 / 4;
     align-self: stretch;
   }
 
   .board__more {
-    grid-area: 2 / 4;
+    grid-area: 3 / 4;
   }
 
   .board__chart {
-    grid-area: 3 / 1 / auto / -1;
+    grid-area: 1 / 1 / auto / -1;
   }
 
   .handpan {

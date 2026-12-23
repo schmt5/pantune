@@ -188,7 +188,7 @@ export function SpectrumView({ measurement, mode, emptyText }: SpectrumViewProps
   const overview = measurement?.overview ?? null
 
   return (
-    <figure className={`spectrum${empty ? ' is-empty' : ''}`}>
+    <figure className="spectrum">
       <div className="spectrum__row">
         {zooms.map((zoom, i) => (
           <div key={PARTIAL_LABELS[i]} className={`spectrum__head spectrum__tone--${zoom.status ?? 'none'}`}>

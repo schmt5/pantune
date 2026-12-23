@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { db, useSettings } from './data/store'
+import { InstrumentTitle } from './ui/InstrumentTitle'
 import { InstrumentsPage } from './ui/InstrumentsPage'
 import { navigate, routeHref, useRoute } from './ui/router'
 import { SessionPage } from './ui/SessionPage'
@@ -33,10 +34,11 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <a className="topbar__brand" href={routeHref({ page: 'instruments' })}>
+        <a className="topbar__brand" href={routeHref({ page: 'instruments' })} title="All instruments">
           <img className="topbar__logo" src="/favicon.svg" alt="" width="24" height="24" />
-          Pantune
+          <span className="topbar__app">Pantune</span>
         </a>
+        {route.page === 'tune' && <InstrumentTitle instrumentId={route.instrumentId} />}
         <div className="topbar__actions">
           {tuner.mic.kind === 'on' && route.page !== 'tune' && (
             <span className="listening" role="status">

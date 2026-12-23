@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { ANALYSIS_CONFIG } from '../core/config'
 import type { DisplayMode } from '../core/evaluate'
 import type { Scale } from '../core/scales'
@@ -35,9 +35,9 @@ interface SessionBoardProps {
 }
 
 /**
- * The instrument with every field coloured by its latest strike in the session, next to it the
- * strikes on the selected field, and the spectrum of one of them at the bottom. Used for live
- * tuning and past sessions.
+ * The spectrum of one strike at the top; below it the instrument with every field coloured by
+ * its latest strike in the session, and next to it the strikes on the selected field. Used for
+ * live tuning and past sessions.
  */
 export function SessionBoard({
   scale,
@@ -54,7 +54,6 @@ export function SessionBoard({
   children,
 }: SessionBoardProps) {
   const [picked, setPicked] = useState<{ id: number; strikeKey: number } | null>(null)
-  const detail = useRef<HTMLDivElement>(null)
 
   const statuses = new Map<string, Status | null>()
   for (const [field, measurement] of latestByField(measurements)) {
@@ -70,11 +69,24 @@ export function SessionBoard({
   function selectField(field: string) {
     setPicked(null)
     onSelectField(field)
-    requestAnimationFrame(() => revealDetail(detail.current))
   }
 
   return (
     <div className="board">
+      <div className="board__chart">
+        <SpectrumView
+          measurement={shown ?? null}
+          mode={mode}
+          emptyText={
+            selectedField === null
+              ? 'Select a tone field to see its spectrum.'
+              : measuring
+                ? 'Measuring…'
+                : 'No spectrum to show yet.'
+          }
+        />
+      </div>
+
       <div className="board__instrument">
         <HandpanDiagram
           ding={scale.ding}
@@ -88,7 +100,7 @@ export function SessionBoard({
         {controls}
       </div>
 
-      <div className="board__detail" ref={detail}>
+      <div className="board__detail">
         {selectedField === null ? (
           placeholder
         ) : (
@@ -128,41 +140,8 @@ export function SessionBoard({
       </div>
 
       {children && <div className="board__more">{children}</div>}
-
-      <div className="board__chart">
-        <SpectrumView
-          measurement={shown ?? null}
-          mode={mode}
-          emptyText={
-            selectedField === null
-              ? 'Select a tone field to see its spectrum.'
-              : measuring
-                ? 'Measuring…'
-                : 'No spectrum to show yet.'
-          }
-        />
-      </div>
     </div>
   )
-}
-
-/** Instrument and values side by side; matches the breakpoint in styles.css. */
-function isWide(): boolean {
-  return window.matchMedia('(min-width: 56rem)').matches
-}
-
-/**
- * On phones the values sit below the instrument: after a field is picked, scroll just far
- * enough that they are in view above the listen bar.
- */
-function revealDetail(detail: HTMLElement | null) {
-  if (!detail || isWide()) return
-  const visibleBottom = window.innerHeight - 110
-  const wanted = 430
-  const top = detail.getBoundingClientRect().top
-  if (top <= visibleBottom - wanted) return
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  window.scrollBy({ top: top - (visibleBottom - wanted), behavior: reduceMotion ? 'auto' : 'smooth' })
 }
 
 function NoMatchView({ field }: { field: string }) {

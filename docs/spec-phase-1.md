@@ -3,7 +3,7 @@
 21\. Dez. 2026 - @Thierry — Version 1.1 (Entscheidungen aus der Review eingearbeitet)
 22\. Dez. 2026 — Version 1.2 (Stand der Umsetzung: Harmonic umgesetzt, Datenmodell, PWA, Testmodus)
 23\. Dez. 2026 — Version 1.3 (Zuhören pro Klick statt dauerhaft, ein Spektrum-Diagramm mit Zooms über die volle Bildschirmbreite)
-23\. Dez. 2026 — Version 1.4 (Instrument 1/3, Werte 2/3, Diagramm zuunterst; Werte immer als Verlauf mit einer Kurve pro Teilton)
+23\. Dez. 2026 — Version 1.4 (Instrument im App-Header, Diagramm zuoberst, darunter Instrument 1/3 und Werte 2/3, Session zuunterst; Werte immer als Verlauf mit einer Kurve pro Teilton)
 
 ## 1. Akustisches Fachwissen
 
@@ -102,7 +102,7 @@ Phase 1 liefert eine App, die den Zustand eines Handpans visuell und zahlenmäss
 ### Ablauf
 
 1. Der Stimmer wählt ein Instrument oder legt ein neues an (Name, Skala, Referenzton).
-2. Er setzt die letzte Session fort oder startet mit «Start new session» eine neue (z. B. für einen neuen Stimmtermin). Schläge landen immer in der neuesten Session; gibt es noch keine, beginnt sie mit dem ersten Schlag. Eine Zeile unter dem Namen des Instruments nennt die Session (bei einer Session von heute die Startzeit, sonst das Datum), zeigt, wie viele Felder gemessen sind, und führt zu den vergangenen Sessions.
+2. Er setzt die letzte Session fort oder startet mit «Start new session» eine neue (z. B. für einen neuen Stimmtermin). Schläge landen immer in der neuesten Session; gibt es noch keine, beginnt sie mit dem ersten Schlag. Eine Zeile zuunterst auf der Seite nennt die Session (bei einer Session von heute die Startzeit, sonst das Datum), zeigt, wie viele Felder gemessen sind, und führt zu den vergangenen Sessions.
 3. Er wählt im Handpan-Diagramm die Delle, die er stimmen will.
 4. Die App berechnet die Sollwerte: F1 = Frequenz der Note, F2 = 2 × F1, F3 = 3 × F1 (exaktes Verhältnis 1:2:3, nicht die temperierte Note). Beispiel D4 bei 440 Hz: F1 = 293.66 Hz, F2 = 587.33 Hz, F3 = 880.99 Hz.
 5. Er klickt auf «Start listening». Die App hört über das Mikrofon zu, bis ein Schlag gemessen ist. Die Erlaubnis wird einmal erfragt. Wird sie abgelehnt, erscheint ein freundlicher Hinweis («Pantune needs your microphone to measure tones») mit einer Schaltfläche, um erneut anzufragen.
@@ -129,8 +129,10 @@ Die Messung ist in beiden Modi dieselbe, nur die Berechnung der Anzeige untersch
 
 ### Aufteilung der Seite
 
-- Auf breiten Bildschirmen steht links das Instrument mit dem Mikrofon (1/3 der Breite), rechts stehen die Werte der gewählten Delle (2/3). Das Diagramm liegt zuunterst über die volle Breite.
-- Auf dem Handy stehen Instrument, Werte und Diagramm untereinander.
+- Name, Skala und Referenzton des Instruments stehen im Header der App. Ein Klick auf das Logo führt zur Liste der Instrumente.
+- Zuoberst folgt direkt das Diagramm über die volle Breite, auch wenn es noch leer ist. So verschiebt sich nichts, wenn ein Ergebnis kommt.
+- Darunter steht auf breiten Bildschirmen links das Instrument mit dem Mikrofon (1/3 der Breite), rechts stehen die Werte der gewählten Delle (2/3). Auf dem Handy stehen sie untereinander, und das Diagramm ist niedriger, damit es mit dem Instrument auf einen Bildschirm passt.
+- Zuunterst steht die Session mit «Past sessions» und «Start new session».
 - Die Werte erscheinen immer als Verlauf aller Schläge der Session. Eine eigene Ansicht nur für den letzten Schlag gibt es nicht.
 
 ### Anzeige — Werte
@@ -158,7 +160,7 @@ Ein einziges Spektrum-Diagramm über die volle Breite des Bildschirms, mit einem
 - Unten steht der ganze Ton: das Spektrum vom 0.5- bis zum 3.5-Fachen des Soll-F1 auf einer linearen Achse. F1, F2 und F3 liegen damit in der Mitte von drei gleich breiten Dritteln.
 - Darüber steht pro Teilton ein Zoom, zentriert um den Sollwert. Ein Trichter verbindet ihn mit dem Ausschnitt, den er vergrössert.
 - Die Achse jedes Zooms ist in Cent, nicht in Hz: sichtbar sind ±50 Cent. Gespeichert werden ±60 Cent (in 0.5-Cent-Schritten, Pegel in dB relativ zum Maximum des Zooms).
-- Das Diagramm zeigt den Schlag, dessen Werte darüber stehen: den letzten oder den im Verlauf gewählten.
+- Das Diagramm zeigt den Schlag, dessen Werte darunter stehen: den letzten oder den im Verlauf gewählten.
 - Schläge, die vor Version 1.3 gemessen wurden, zeigen nur die Zooms.
 - Jeder Zoom zeigt den gemessenen Peak, die Sollposition (vertikale Linie) und die Toleranzzone. Diese entspricht dem grünen Bereich der Ampel (F1 ±3 Cent, F2/F3 ±5 Cent).
 - Im Modus Harmonic liegt die Sollposition von F2 und F3 beim Vielfachen des gemessenen F1.

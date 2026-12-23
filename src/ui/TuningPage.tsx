@@ -4,7 +4,7 @@ import { findScale } from '../core/scales'
 import type { Settings } from '../data/db'
 import { latestSession, sessionMeasurements, startSession } from '../data/repository'
 import { db, updateSetting } from '../data/store'
-import { formatNote, formatSessionName } from './format'
+import { formatSessionName } from './format'
 import { ListenBar } from './ListenBar'
 import { measuredFieldCount } from './measurements'
 import { NotFound } from './NotFound'
@@ -63,42 +63,7 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
   }
 
   return (
-    <div className="page page--board page--with-bar">
-      <header className="page__header">
-        <div className="page__heading">
-          <a className="page__back" href={routeHref({ page: 'instruments' })}>
-            Instruments
-          </a>
-          <h1 className="page__title">{instrument.name}</h1>
-        </div>
-        <p className="page__facts">
-          {formatNote(scale.name)} · A4 = {instrument.referencePitch} Hz
-        </p>
-      </header>
-
-      <section className="session-bar" aria-label="Session">
-        <div className="session-bar__text">
-          <p className="session-bar__name">{session ? formatSessionName(session.startedAt) : 'No session yet'}</p>
-          <p className="session-bar__state">
-            {session
-              ? `${measuredFieldCount(scale, measurements)} of ${scale.fields.length + 1} fields measured · strikes are saved here`
-              : 'It starts with your first strike, and all strikes are saved in it.'}
-          </p>
-        </div>
-        {session && (
-          <div className="session-bar__actions">
-            <a className="link-button" href={routeHref({ page: 'sessions', instrumentId })}>
-              Past sessions
-            </a>
-            {measurements.length > 0 && (
-              <button type="button" className="button" onClick={newSession} disabled={startingSession}>
-                Start new session
-              </button>
-            )}
-          </div>
-        )}
-      </section>
-
+    <div className="page page--board page--tuning page--with-bar">
       <SessionBoard
         scale={scale}
         measurements={measurements}
@@ -151,6 +116,29 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
           </section>
         )}
       </SessionBoard>
+
+      <section className="session-bar" aria-label="Session">
+        <div className="session-bar__text">
+          <p className="session-bar__name">{session ? formatSessionName(session.startedAt) : 'No session yet'}</p>
+          <p className="session-bar__state">
+            {session
+              ? `${measuredFieldCount(scale, measurements)} of ${scale.fields.length + 1} fields measured · strikes are saved here`
+              : 'It starts with your first strike, and all strikes are saved in it.'}
+          </p>
+        </div>
+        {session && (
+          <div className="session-bar__actions">
+            <a className="link-button" href={routeHref({ page: 'sessions', instrumentId })}>
+              Past sessions
+            </a>
+            {measurements.length > 0 && (
+              <button type="button" className="button" onClick={newSession} disabled={startingSession}>
+                Start new session
+              </button>
+            )}
+          </div>
+        )}
+      </section>
     </div>
   )
 }
