@@ -101,7 +101,7 @@ Phase 1 liefert eine App, die den Zustand eines Handpans visuell und zahlenmäss
 ### Ablauf
 
 1. Der Stimmer wählt ein Instrument oder legt ein neues an (Name, Skala, Referenzton).
-2. Er setzt die letzte Session fort oder startet mit «New session» eine neue (z. B. für einen neuen Stimmtermin). Schläge landen immer in der neuesten Session; gibt es noch keine, beginnt sie mit dem ersten Schlag.
+2. Er setzt die letzte Session fort oder startet mit «Start new session» eine neue (z. B. für einen neuen Stimmtermin). Schläge landen immer in der neuesten Session; gibt es noch keine, beginnt sie mit dem ersten Schlag. Eine Zeile unter dem Namen des Instruments nennt die Session (bei einer Session von heute die Startzeit, sonst das Datum), zeigt, wie viele Felder gemessen sind, und führt zu den vergangenen Sessions.
 3. Er wählt im Handpan-Diagramm die Delle, die er stimmen will.
 4. Die App berechnet die Sollwerte: F1 = Frequenz der Note, F2 = 2 × F1, F3 = 3 × F1 (exaktes Verhältnis 1:2:3, nicht die temperierte Note). Beispiel D4 bei 440 Hz: F1 = 293.66 Hz, F2 = 587.33 Hz, F3 = 880.99 Hz.
 5. Er klickt auf «Start listening». Die App hört über das Mikrofon zu, bis ein Schlag gemessen ist. Die Erlaubnis wird einmal erfragt. Wird sie abgelehnt, erscheint ein freundlicher Hinweis («Pantune needs your microphone to measure tones») mit einer Schaltfläche, um erneut anzufragen.
@@ -124,7 +124,7 @@ Ein Umschalter wechselt zwischen zwei Modi. Es ist immer nur ein Modus sichtbar.
 | **Target** (Standard) | Soll-F1 | 2 × Soll-F1 | 3 × Soll-F1 | Wie weit ist jeder Teilton von seinem Ziel entfernt? |
 | **Harmonic** | Soll-F1 | 2 × gemessenes F1 | 3 × gemessenes F1 | Ebene 1 (richtiger Ton?) und Ebene 2 (in sich stimmig?) getrennt |
 
-Die Messung ist in beiden Modi dieselbe, nur die Berechnung der Anzeige unterscheidet sich. Beide Modi sind umgesetzt. Der Umschalter steht oben auf der Stimmseite und in den Session-Ansichten und wirkt auch auf die Farben im Diagramm und in den Listen. Im Modus Harmonic erklärt ein Satz unter den Zahlen, wogegen F2 und F3 gemessen werden.
+Die Messung ist in beiden Modi dieselbe, nur die Berechnung der Anzeige unterscheidet sich. Beide Modi sind umgesetzt. Der Umschalter «Compare with» steht bei den Ergebnissen: auf breiten Bildschirmen über dem Spektrum, auf dem Handy über den Zahlen, dazu oben in der Liste der Sessions. Er wirkt auch auf die Farben im Diagramm und in den Listen. Im Modus Harmonic erklärt ein Satz unter den Zahlen, wogegen F2 und F3 gemessen werden.
 
 ### Anzeige — Zahlen
 

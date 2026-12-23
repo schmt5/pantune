@@ -54,12 +54,19 @@ export function formatDateTime(timestamp: number): string {
   return dateTime.format(timestamp)
 }
 
+const hourMinute = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
 const shortDateTime = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 /** Day and time, with the year only when it is not this year. */
 export function formatShortDateTime(timestamp: number, now = Date.now()): string {
   const sameYear = new Date(timestamp).getFullYear() === new Date(now).getFullYear()
   return sameYear ? shortDateTime.format(timestamp) : dateTime.format(timestamp)
+}
+
+/** Names a session by when it started, so that one left over from another day stands out. */
+export function formatSessionName(startedAt: number, now = Date.now()): string {
+  const isToday = new Date(startedAt).toDateString() === new Date(now).toDateString()
+  return isToday ? `Today’s session, started ${hourMinute.format(startedAt)}` : `Session from ${formatShortDateTime(startedAt, now)}`
 }
 
 /** Note name with proper accidentals, e.g. "Bb3" → "B♭3", "C#4" → "C♯4". */

@@ -8,6 +8,7 @@ import { FieldHistory } from './FieldHistory'
 import { fieldStatusLabel, formatNote } from './format'
 import { HandpanDiagram } from './HandpanDiagram'
 import { evaluateMeasurement, latestByField } from './measurements'
+import { ModeSwitch } from './ModeSwitch'
 import { DeveloperDetails, NoMatchView, ResultView } from './ResultView'
 import { SpectrumView } from './SpectrumView'
 
@@ -86,6 +87,10 @@ export function SessionBoard({
         />
         <Legend />
         {controls}
+      </div>
+
+      <div className="board__mode">
+        <ModeSwitch mode={mode} />
       </div>
 
       <div className="board__detail" ref={detail} aria-live="polite">

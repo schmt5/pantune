@@ -67,7 +67,7 @@ export function SessionsPage({ instrumentId, settings }: { instrumentId: number;
                   </span>
                   <span className="card__meta">
                     {measurements.length} {measurements.length === 1 ? 'strike' : 'strikes'} ·{' '}
-                    {measuredFieldCount(scale, measurements)} of {scale.fields.length + 1} fields
+                    {measuredFieldCount(scale, measurements)} of {scale.fields.length + 1} fields measured
                   </span>
                 </a>
               </li>

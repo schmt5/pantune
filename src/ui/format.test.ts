@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fieldStatusLabel, formatCents, formatNote, formatShortDateTime } from './format'
+import { fieldStatusLabel, formatCents, formatNote, formatSessionName, formatShortDateTime } from './format'
 
 describe('formatCents', () => {
   it('signs every value and uses a real minus sign', () => {
@@ -25,6 +25,18 @@ describe('formatShortDateTime', () => {
 
   it('shows the full date for earlier years', () => {
     expect(formatShortDateTime(new Date(2025, 2, 3, 9, 5).getTime(), now)).toContain('2025')
+  })
+})
+
+describe('formatSessionName', () => {
+  const now = new Date(2026, 11, 22, 18, 0).getTime()
+
+  it('names a session of the same day by its start time', () => {
+    expect(formatSessionName(new Date(2026, 11, 22, 8, 54).getTime(), now)).toBe('Today’s session, started 08:54')
+  })
+
+  it('shows the date of a session from another day, even within 24 hours', () => {
+    expect(formatSessionName(new Date(2026, 11, 21, 23, 10).getTime(), now)).toBe('Session from 21 Dec, 23:10')
   })
 })
 
