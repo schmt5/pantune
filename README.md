@@ -34,7 +34,21 @@ Settings → Developer mode adds frequencies in Hz, raw data and test strikes ("
 | `npm run lint` | Oxlint |
 | `npm run build` | Typecheck and production build with service worker into `dist/` |
 | `npm run preview` | Serve the production build on localhost |
+| `npm run deploy` | Build and publish to Cloudflare |
 | `npm run icons` | Regenerate the app icons in `public/` |
+
+## Deploying
+
+Pantune is hosted on Cloudflare Workers as static files, at https://handpan-stimmen.com; there is no server code. The Worker's name, domain and settings are in `cloudflare.config.ts`.
+
+```bash
+npx cf auth login
+npm run deploy
+```
+
+Signing in is needed once per computer. `npm run build && npx cf deploy ./dist --dry-run` checks a deployment without uploading anything.
+
+Instruments and measurements are stored in the browser per web address. If the app moves to another domain, they do not move with it.
 
 ## How it is built
 

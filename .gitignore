@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# Cloudflare: local build state and credentials
+.cloudflare
+.wrangler
+.env*
+.dev.vars*
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
