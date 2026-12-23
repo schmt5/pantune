@@ -1,3 +1,4 @@
+import { type Change, changesBetween } from '../core/change'
 import { type DisplayMode, type Evaluation, evaluate } from '../core/evaluate'
 import { mapTriple, partialTargets, type Triple } from '../core/music'
 import { type Scale, scaleNotes } from '../core/scales'
@@ -13,6 +14,19 @@ export function measurementTargets(measurement: Measurement): Triple<number> {
 
 export function evaluateMeasurement(measurement: Measurement, mode: DisplayMode): Evaluation {
   return evaluate(measuredFrequencies(measurement), measurementTargets(measurement), mode)
+}
+
+/**
+ * How each partial changed from one strike to the next. Strikes measured with different
+ * reference pitches have different targets and cannot be compared.
+ */
+export function strikeChanges(
+  before: Measurement | undefined,
+  after: Measurement,
+  mode: DisplayMode,
+): Triple<Change | null> {
+  if (!before || before.referencePitch !== after.referencePitch) return [null, null, null]
+  return changesBetween(evaluateMeasurement(before, mode).deviations, evaluateMeasurement(after, mode).deviations)
 }
 
 /** The latest measurement of every field, from measurements sorted oldest first. */

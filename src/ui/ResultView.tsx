@@ -1,8 +1,9 @@
 import type { DisplayMode } from '../core/evaluate'
 import { PARTIAL_LABELS } from '../core/music'
 import type { Measurement } from '../data/db'
+import { ChangeText } from './ChangeText'
 import { formatCents, MODE_DESCRIPTIONS, statusLabel } from './format'
-import { evaluateMeasurement, measurementTargets } from './measurements'
+import { evaluateMeasurement, measurementTargets, strikeChanges } from './measurements'
 
 export function NoMatchView({ field }: { field: string }) {
   return (
@@ -13,39 +14,50 @@ export function NoMatchView({ field }: { field: string }) {
   )
 }
 
-/** Deviation of each partial in cents, with its status. */
-export function ResultView({ measurement, mode }: { measurement: Measurement; mode: DisplayMode }) {
+interface ResultViewProps {
+  measurement: Measurement
+  /** The strike before on the same field, to show what changed. */
+  previous: Measurement | undefined
+  mode: DisplayMode
+}
+
+/** Deviation of each partial in cents, with its status and how it moved since the strike before. */
+export function ResultView({ measurement, previous, mode }: ResultViewProps) {
   const { deviations, statuses } = evaluateMeasurement(measurement, mode)
+  const changes = strikeChanges(previous, measurement, mode)
 
   return (
     <table className="result">
-      <caption className={mode === 'harmonic' ? 'result__caption' : 'visually-hidden'}>
-        {mode === 'harmonic' ? `Harmonic: ${MODE_DESCRIPTIONS.harmonic}` : 'Deviation of each partial from its target'}
-      </caption>
+      <caption className="visually-hidden">Deviation of each partial: {MODE_DESCRIPTIONS[mode]}</caption>
+      <thead>
+        <tr>
+          <th scope="col">
+            <span className="visually-hidden">Partial</span>
+          </th>
+          <th scope="col">Cents</th>
+          <th scope="col">
+            <span className="visually-hidden">Status</span>
+          </th>
+          <th scope="col">Since last strike</th>
+        </tr>
+      </thead>
       <tbody>
         {PARTIAL_LABELS.map((label, i) => {
           const deviation = deviations[i]
           const status = statuses[i]
+          const change = changes[i]
           return (
-            <tr key={label} className={`result__row result__row--${status ?? 'none'}`}>
+            <tr key={label}>
               <th scope="row">{label}</th>
-              {deviation === null || status === null ? (
-                <>
-                  <td className="result__cents">—</td>
-                  <td>
-                    <span className="status status--none">Not found</span>
-                  </td>
-                </>
-              ) : (
-                <>
-                  <td className="result__cents">
-                    {formatCents(deviation)} <span className="result__unit">cents</span>
-                  </td>
-                  <td>
-                    <span className={`status status--${status}`}>{statusLabel(status, deviation)}</span>
-                  </td>
-                </>
-              )}
+              <td className="result__cents">{deviation === null ? '—' : formatCents(deviation)}</td>
+              <td>
+                {deviation === null || status === null ? (
+                  <span className="status status--none">Not found</span>
+                ) : (
+                  <span className={`status status--${status}`}>{statusLabel(status, deviation)}</span>
+                )}
+              </td>
+              <td>{change ? <ChangeText change={change} /> : <span className="change">—</span>}</td>
             </tr>
           )
         })}

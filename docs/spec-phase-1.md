@@ -1,8 +1,9 @@
-# Handpan Tuner - Spezifikation Phase 1 (v1.3)
+# Handpan Tuner - Spezifikation Phase 1 (v1.4)
 
 21\. Dez. 2026 - @Thierry — Version 1.1 (Entscheidungen aus der Review eingearbeitet)
 22\. Dez. 2026 — Version 1.2 (Stand der Umsetzung: Harmonic umgesetzt, Datenmodell, PWA, Testmodus)
 23\. Dez. 2026 — Version 1.3 (Zuhören pro Klick statt dauerhaft, ein Spektrum-Diagramm mit Zooms über die volle Bildschirmbreite)
+23\. Dez. 2026 — Version 1.4 (Instrument 1/3, Werte 2/3, Diagramm zuunterst; Umschalter zwischen letzten Werten und Verlauf; Verlauf als Kurven)
 
 ## 1. Akustisches Fachwissen
 
@@ -124,19 +125,27 @@ Ein Umschalter wechselt zwischen zwei Modi. Es ist immer nur ein Modus sichtbar.
 | **Target** (Standard) | Soll-F1 | 2 × Soll-F1 | 3 × Soll-F1 | Wie weit ist jeder Teilton von seinem Ziel entfernt? |
 | **Harmonic** | Soll-F1 | 2 × gemessenes F1 | 3 × gemessenes F1 | Ebene 1 (richtiger Ton?) und Ebene 2 (in sich stimmig?) getrennt |
 
-Die Messung ist in beiden Modi dieselbe, nur die Berechnung der Anzeige unterscheidet sich. Beide Modi sind umgesetzt. Der Umschalter «Compare with» steht bei den Ergebnissen: auf breiten Bildschirmen über dem Spektrum, auf dem Handy über den Zahlen, dazu oben in der Liste der Sessions. Er wirkt auch auf die Farben im Diagramm und in den Listen. Im Modus Harmonic erklärt ein Satz unter den Zahlen, wogegen F2 und F3 gemessen werden.
+Die Messung ist in beiden Modi dieselbe, nur die Berechnung der Anzeige unterscheidet sich. Beide Modi sind umgesetzt. Der Umschalter «Compare with» steht unter den Werten, dazu oben in der Liste der Sessions. Er wirkt auch auf die Farben im Diagramm und in den Listen. Ein Satz daneben erklärt, wogegen gemessen wird.
 
-### Anzeige — Zahlen
+### Aufteilung der Seite
+
+- Auf breiten Bildschirmen steht links das Instrument mit dem Mikrofon (1/3 der Breite), rechts stehen die Werte der gewählten Delle (2/3). Das Diagramm liegt zuunterst über die volle Breite.
+- Auf dem Handy stehen Instrument, Werte und Diagramm untereinander.
+- Ein Umschalter bei den Werten wechselt zwischen «Latest» (letzter Schlag) und «History» (Verlauf). Es ist immer nur eine der beiden Ansichten sichtbar. Die Wahl bleibt beim Wechsel der Delle und bei neuen Schlägen bestehen.
+
+### Anzeige — Zahlen («Latest»)
 
 Pro Teilton gibt es eine Zeile. Die Abweichung steht immer in Cent, Hz wird nirgends angezeigt. 100 Cent sind 1 Halbton. 10 Cent bedeuten bei 150 Hz dasselbe wie bei 800 Hz, was Hz-Werte nicht leisten.
 
 Farbe (Schwere) und Richtung (sharp/flat) werden getrennt angezeigt:
 
-| Partial | Deviation | Status |
-| --- | --- | --- |
-| F1 | +1.2 cents | 🟢 in tune |
-| F2 | +7.4 cents | 🟡 sharp |
-| F3 | −14.0 cents | 🔴 flat |
+| Partial | Cents | Status | Since last strike |
+| --- | --- | --- | --- |
+| F1 | +1.2 | 🟢 in tune | ↓ −0.4 |
+| F2 | +7.4 | 🟡 sharp | ↓ −4.1 closer |
+| F3 | −14.0 | 🔴 flat | ↓ −6.0 further off |
+
+«Since last strike» zeigt, um wie viele Cent sich der Teilton seit dem vorherigen Schlag auf diese Delle verschoben hat, und ob ihn das näher ans Ziel gebracht hat. Das Urteil fehlt, wenn sich der Abstand um weniger als 1 Cent verändert hat (vorläufig) oder wenn sich der Teilton entfernt hat, aber noch im grünen Bereich liegt.
 
 Ampelschwellen (vorläufig, zentral im Code konfigurierbar, mit dem Stimmer zu bestätigen):
 
@@ -154,7 +163,7 @@ Ein einziges Spektrum-Diagramm über die volle Breite des Bildschirms, mit einem
 - Unten steht der ganze Ton: das Spektrum vom 0.5- bis zum 3.5-Fachen des Soll-F1 auf einer linearen Achse. F1, F2 und F3 liegen damit in der Mitte von drei gleich breiten Dritteln.
 - Darüber steht pro Teilton ein Zoom, zentriert um den Sollwert. Ein Trichter verbindet ihn mit dem Ausschnitt, den er vergrössert.
 - Die Achse jedes Zooms ist in Cent, nicht in Hz: sichtbar sind ±50 Cent. Gespeichert werden ±60 Cent (in 0.5-Cent-Schritten, Pegel in dB relativ zum Maximum des Zooms).
-- Auf breiten Bildschirmen steht das Diagramm über Instrument und Zahlen, auf dem Handy unter den Zahlen.
+- Das Diagramm zeigt den Schlag, dessen Werte darüber stehen: den letzten oder den im Verlauf gewählten.
 - Schläge, die vor Version 1.3 gemessen wurden, zeigen nur die Zooms.
 - Jeder Zoom zeigt den gemessenen Peak, die Sollposition (vertikale Linie) und die Toleranzzone. Diese entspricht dem grünen Bereich der Ampel (F1 ±3 Cent, F2/F3 ±5 Cent).
 - Im Modus Harmonic liegt die Sollposition von F2 und F3 beim Vielfachen des gemessenen F1.
@@ -211,7 +220,7 @@ Settings     displayMode, developerMode, lastInstrumentId, installHintDismissed
 - Wird ein Instrument gelöscht, werden seine Sessions und Messungen mitgelöscht (mit Bestätigung).
 
 - Gespeichert werden die **gemessenen Frequenzen**, nicht die Cent-Werte. Cent werden erst bei der Anzeige berechnet. So bleiben alte Messungen gültig, wenn sich Modus, Toleranzen oder Darstellung ändern, und die Daten sind die Grundlage für Phase 2.
-- **Verlauf innerhalb einer Session:** Pro Delle zeigt eine chronologische Liste alle Messungen, eine Zeile pro Schlag. So sieht der Stimmer, was seine Schläge bewirkt haben.
+- **Verlauf innerhalb einer Session («History»):** Pro Teilton zeigt eine Kurve die Abweichung in Cent über alle Schläge auf die Delle, mit dem Wert an jedem Punkt und dem grünen Bereich als Band. Die drei Kurven liegen untereinander, die Schläge sind ausgerichtet und ein Cent ist überall gleich hoch. So sieht der Stimmer, was ein Schlag bei F1, F2 und F3 zugleich bewirkt hat. Links stehen Wert und Veränderung des gewählten Schlags, am Anfang ist das der letzte. Ein Klick auf einen Schlag wählt ihn aus. Haben nicht alle Schläge Platz, lässt sich der Verlauf seitlich schieben.
 - **Verlauf über Sessions:** Pro Instrument gibt es eine Liste der vergangenen Sessions, die man nur lesend öffnen kann.
 - Einstellungen (Anzeigemodus, Entwicklermodus, zuletzt gewähltes Instrument) werden ebenfalls lokal gespeichert. Beim Öffnen springt die App zum zuletzt gewählten Instrument.
 - Die App bittet den Browser, die Daten dauerhaft zu behalten (`navigator.storage.persist()`). iOS Safari löscht Daten von Websites nach 7 Tagen ohne Nutzung, für eine auf dem Home-Bildschirm installierte PWA gilt das nicht. Die App empfiehlt deshalb die Installation.

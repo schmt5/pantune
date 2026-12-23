@@ -833,19 +833,13 @@ input {
   flex: none;
 }
 
-/* Tuning board: instrument, result, chart and strike history of the selected field */
+/* Tuning board: instrument, values of the selected field, and the chart at the bottom */
 
 .board {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: 1.25rem;
+  gap: 1.25rem;
   align-items: start;
-  scroll-margin-top: 4.5rem;
-}
-
-.board__mode {
-  display: flex;
-  justify-content: flex-end;
 }
 
 .board__chart {
@@ -859,38 +853,37 @@ input {
 }
 
 @media (min-width: 56rem) {
+  /* One third for the instrument, two thirds for the values; the outer columns centre them. */
   .board {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 36rem) minmax(0, 36rem) minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
-  }
-
-  .board__mode {
-    grid-area: 1 / 2 / auto / span 2;
-    margin-bottom: -0.5rem;
-  }
-
-  .board__chart {
-    grid-area: 2 / 1 / auto / -1;
+    --gap: 1.75rem;
+    --third: calc((min(72rem, 100%) - var(--gap)) / 3);
+    grid-template-columns: minmax(0, 1fr) var(--third) var(--gap) calc(2 * var(--third)) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto;
+    column-gap: 0;
   }
 
   .board__instrument {
-    grid-area: 3 / 2 / span 2 / auto;
-    margin-right: 2rem;
+    grid-area: 1 / 2 / span 2 / auto;
   }
 
   .board__detail {
-    grid-area: 3 / 3;
+    grid-area: 1 / 4;
+    align-self: stretch;
   }
 
   .board__more {
-    grid-area: 4 / 3;
+    grid-area: 2 / 4;
+  }
+
+  .board__chart {
+    grid-area: 3 / 1 / auto / -1;
   }
 
   .handpan {
     max-width: min(28rem, 46dvh);
   }
 
-  /* Stays in reach at the bottom of the screen without covering the result next to it. */
+  /* Stays in reach at the bottom of the screen without covering the values next to it. */
   .board__instrument .listen-bar {
     position: sticky;
     left: auto;
@@ -898,6 +891,16 @@ input {
     transform: none;
     width: 100%;
     margin-top: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  /* The button takes a line of its own where the instrument column is narrow. */
+  .board__instrument .listen-bar__text {
+    flex: 100 1 9.5rem;
+  }
+
+  .board__instrument .listen-bar .button {
+    flex: 1 0 auto;
   }
 
   .page--with-bar {
@@ -924,14 +927,34 @@ input {
 }
 
 .board__detail {
+  display: flex;
+  flex-direction: column;
   min-height: 12rem;
-  scroll-margin-top: 5rem;
+}
+
+.board__result:empty {
+  display: none;
 }
 
 .board__field {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 0.6rem;
+}
+
+.board__field .segmented {
+  margin-left: auto;
+}
+
+.board__mode {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
 }
 
 .board__note {
@@ -953,6 +976,7 @@ input {
   gap: 0.35rem;
   align-content: center;
   justify-items: center;
+  flex: 1;
   min-height: 9rem;
   text-align: center;
 }
@@ -963,8 +987,6 @@ input {
 }
 
 .chip {
-  margin-left: auto;
-  align-self: center;
   padding: 0.2rem 0.75rem;
   border-radius: 999px;
   font-size: 0.85rem;
@@ -1023,13 +1045,6 @@ input {
 }
 
 .board__empty {
-  color: var(--muted);
-}
-
-.board__picked {
-  display: flex;
-  gap: 0.75rem;
-  font-size: 0.85rem;
   color: var(--muted);
 }
 
@@ -1190,7 +1205,7 @@ input {
   background: var(--bad-fill);
 }
 
-/* Result of one strike */
+/* Values of the latest strike */
 
 .result {
   border-collapse: collapse;
@@ -1200,38 +1215,56 @@ input {
 .result th,
 .result td {
   padding: 0.65rem 0.25rem;
-  border-top: 1px solid var(--border);
   text-align: left;
 }
 
-.result th {
+.result thead th {
+  padding-block: 0 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.result tbody th,
+.result tbody td {
+  border-top: 1px solid var(--border);
+}
+
+.result tbody th {
   width: 3rem;
   color: var(--muted);
   font-weight: 600;
 }
 
-.result td:last-child {
-  text-align: right;
+.result__cents {
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.4rem);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
-.result__caption {
-  caption-side: bottom;
-  padding-top: 0.5rem;
-  text-align: left;
-  font-size: 0.8rem;
+.change {
+  font-size: 0.85rem;
   color: var(--muted);
 }
 
-.result__cents {
+.change__moved,
+.change__trend {
+  white-space: nowrap;
+}
+
+.change__moved {
   font-variant-numeric: tabular-nums;
-  font-size: 1.35rem;
   font-weight: 600;
 }
 
-.result__unit {
-  font-size: 0.85rem;
-  font-weight: 400;
-  color: var(--muted);
+.change--closer {
+  color: var(--good);
+}
+
+.change--further {
+  color: var(--bad);
 }
 
 .result--empty {
@@ -1252,6 +1285,7 @@ input {
   border-radius: 999px;
   font-size: 0.85rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .status--good {
@@ -1416,100 +1450,208 @@ input {
   text-align: center;
 }
 
-/* Strike history of one field */
+/* History of one field: a curve per partial, the strikes lined up below each other */
 
 .history {
+  --curve: 6.25rem;
+  --strikes: 2rem;
   display: grid;
-  gap: 0.5rem;
+  gap: 0.6rem;
+  min-width: 0;
 }
 
-.history__title {
-  font-size: 0.95rem;
+.history__shown {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.history__count {
-  font-size: 0.75rem;
-  padding: 0 0.45rem;
-  border-radius: 999px;
-  background: var(--surface-sunken);
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.85rem;
   color: var(--muted);
 }
 
-.history__list {
+@media (min-width: 40rem) {
+  .history__key {
+    margin-left: auto;
+  }
+}
+
+.history__shown strong {
+  color: var(--text);
+}
+
+.history__body {
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr);
+}
+
+.history__values {
+  margin: 0;
+}
+
+.history__value {
+  height: var(--curve);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.3;
+  border-top: 1px solid var(--border);
+}
+
+.history__value dt {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.history__value dd {
+  margin: 0;
+}
+
+.history__value .change {
+  display: grid;
+  font-size: 0.75rem;
+}
+
+.history__cents {
+  font-size: 1.25rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+}
+
+.history__tone--none {
+  --tone: var(--muted);
+}
+
+.history__tone--good {
+  --tone: var(--good);
+}
+
+.history__tone--slight {
+  --tone: var(--slight);
+}
+
+.history__tone--bad {
+  --tone: var(--bad);
+}
+
+.history__scroller {
+  overflow-x: auto;
+}
+
+.history__plot {
+  position: relative;
+}
+
+.history__curve {
+  position: relative;
+  height: var(--curve);
+  border-top: 1px solid var(--border);
+}
+
+.history__curve svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.history__zone {
+  fill: color-mix(in srgb, var(--good-fill) 22%, transparent);
+}
+
+.history__target {
+  stroke: color-mix(in srgb, var(--text) 45%, transparent);
+  stroke-dasharray: 3 3;
+}
+
+.history__line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 55%, transparent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* The dot sits on the value, the number above or below it. */
+.history__point {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 0.35rem));
+  font-size: 0.75rem;
+  line-height: 1.1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--tone);
+  text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface);
+}
+
+.history__point::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -0.35rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 0 2px var(--surface);
+  transform: translate(-50%, 50%);
+}
+
+.history__point--below {
+  transform: translate(-50%, 0.35rem);
+}
+
+.history__point--below::after {
+  bottom: auto;
+  top: -0.35rem;
+  transform: translate(-50%, -50%);
+}
+
+.history__point.history__tone--none::after {
+  display: none;
+}
+
+.history__strikes {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  max-height: 20rem;
-  overflow-y: auto;
-}
-
-.history__head,
-.history__row {
-  display: grid;
-  grid-template-columns: 2rem 5.5rem repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  align-items: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.history__head {
-  padding: 0 0.5rem 0.25rem;
-  font-size: 0.75rem;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.history__head span:nth-child(n + 3),
-.history__cents {
-  text-align: right;
-}
-
-.history__row {
-  width: 100%;
-  padding: 0.45rem 0.5rem;
-  border: 0;
+  height: var(--strikes);
   border-top: 1px solid var(--border);
+}
+
+.history__strikes li {
+  position: absolute;
+  inset-block: 0;
+}
+
+/* Covers the whole column, so that a strike can be picked at any of its points. */
+.history__strike {
+  width: 100%;
+  height: 100%;
+  padding: 0 0 0.35rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-small);
   background: none;
-  text-align: left;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
-  font-size: 0.9rem;
 }
 
-.history__row:hover {
-  background: var(--surface-sunken);
+.history__strike:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
 }
 
-.history__row.is-shown {
-  background: var(--accent-soft);
+.history__strike.is-shown {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: var(--accent);
+  font-weight: 700;
 }
 
-.history__number,
-.history__time {
-  color: var(--muted);
-}
-
-.history__cents {
-  font-weight: 600;
-}
-
-.history__cents--good {
-  color: var(--good);
-}
-
-.history__cents--slight {
-  color: var(--slight);
-}
-
-.history__cents--bad {
-  color: var(--bad);
-}
-
-.history__cents--none {
-  color: var(--muted);
+.history__strike:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 /* Developer mode */

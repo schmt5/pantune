@@ -17,6 +17,12 @@ export const STATUS_THRESHOLDS: Triple<StatusThresholds> = [
   { good: 5, slight: 12 },
 ]
 
+/**
+ * A partial counts as closer to or further from its target only if the distance changed by at
+ * least this many cents; less is within the accuracy of a measurement. Provisional.
+ */
+export const TREND_MIN_CENTS = 1
+
 export interface OnsetConfig {
   /** Length of one level frame in seconds. */
   frameDuration: number

@@ -1,3 +1,4 @@
+import type { Trend } from '../core/change'
 import type { DisplayMode } from '../core/evaluate'
 import type { Direction, Status } from '../core/status'
 import { direction } from '../core/status'
@@ -34,6 +35,12 @@ export function fieldStatusLabel(status: Status): string {
 /** Status of a whole tone field in words, for screen readers. */
 export function fieldStatusText(status: Status | null | undefined): string {
   return status ? STATUS_NAMES[status] : 'not measured'
+}
+
+/** Whether a strike brought a partial nearer to its target; empty if it made no clear difference. */
+export function trendLabel(trend: Trend): string {
+  if (trend === null) return ''
+  return trend === 'closer' ? 'closer' : 'further off'
 }
 
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
