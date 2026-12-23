@@ -3,7 +3,7 @@
 21\. Dez. 2026 - @Thierry — Version 1.1 (Entscheidungen aus der Review eingearbeitet)
 22\. Dez. 2026 — Version 1.2 (Stand der Umsetzung: Harmonic umgesetzt, Datenmodell, PWA, Testmodus)
 23\. Dez. 2026 — Version 1.3 (Zuhören pro Klick statt dauerhaft, ein Spektrum-Diagramm mit Zooms über die volle Bildschirmbreite)
-23\. Dez. 2026 — Version 1.4 (Instrument 1/3, Werte 2/3, Diagramm zuunterst; Umschalter zwischen letzten Werten und Verlauf; Verlauf als Kurven)
+23\. Dez. 2026 — Version 1.4 (Instrument 1/3, Werte 2/3, Diagramm zuunterst; Werte immer als Verlauf mit einer Kurve pro Teilton)
 
 ## 1. Akustisches Fachwissen
 
@@ -131,21 +131,16 @@ Die Messung ist in beiden Modi dieselbe, nur die Berechnung der Anzeige untersch
 
 - Auf breiten Bildschirmen steht links das Instrument mit dem Mikrofon (1/3 der Breite), rechts stehen die Werte der gewählten Delle (2/3). Das Diagramm liegt zuunterst über die volle Breite.
 - Auf dem Handy stehen Instrument, Werte und Diagramm untereinander.
-- Ein Umschalter bei den Werten wechselt zwischen «Latest» (letzter Schlag) und «History» (Verlauf). Es ist immer nur eine der beiden Ansichten sichtbar. Die Wahl bleibt beim Wechsel der Delle und bei neuen Schlägen bestehen.
+- Die Werte erscheinen immer als Verlauf aller Schläge der Session. Eine eigene Ansicht nur für den letzten Schlag gibt es nicht.
 
-### Anzeige — Zahlen («Latest»)
+### Anzeige — Werte
 
-Pro Teilton gibt es eine Zeile. Die Abweichung steht immer in Cent, Hz wird nirgends angezeigt. 100 Cent sind 1 Halbton. 10 Cent bedeuten bei 150 Hz dasselbe wie bei 800 Hz, was Hz-Werte nicht leisten.
+Die Abweichung steht immer in Cent, Hz wird nirgends angezeigt. 100 Cent sind 1 Halbton. 10 Cent bedeuten bei 150 Hz dasselbe wie bei 800 Hz, was Hz-Werte nicht leisten.
 
-Farbe (Schwere) und Richtung (sharp/flat) werden getrennt angezeigt:
-
-| Partial | Cents | Status | Since last strike |
-| --- | --- | --- | --- |
-| F1 | +1.2 | 🟢 in tune | ↓ −0.4 |
-| F2 | +7.4 | 🟡 sharp | ↓ −4.1 closer |
-| F3 | −14.0 | 🔴 flat | ↓ −6.0 further off |
-
-«Since last strike» zeigt, um wie viele Cent sich der Teilton seit dem vorherigen Schlag auf diese Delle verschoben hat, und ob ihn das näher ans Ziel gebracht hat. Das Urteil fehlt, wenn sich der Abstand um weniger als 1 Cent verändert hat (vorläufig) oder wenn sich der Teilton entfernt hat, aber noch im grünen Bereich liegt.
+- **Kurven:** Pro Teilton zeigt eine Kurve die Abweichung über alle Schläge auf die Delle, mit dem Wert an jedem Punkt und dem grünen Bereich als Band. Oben ist zu hoch (sharp), unten zu tief (flat). Die drei Kurven liegen untereinander, die Schläge sind ausgerichtet und ein Cent ist überall gleich hoch. So sieht der Stimmer, was ein Schlag bei F1, F2 und F3 zugleich bewirkt hat.
+- **Zahlen:** Links neben jeder Kurve stehen der Wert des gewählten Schlags in der Farbe seines Status und die Veränderung seit dem Schlag davor. Gewählt ist immer der letzte Schlag, bis der Stimmer einen anderen anklickt. Ein neuer Schlag wird wieder automatisch gewählt.
+- **Urteil:** Neben der Veränderung steht «closer» oder «further off», z. B. «↓ −3.4 closer». Es fehlt, wenn sich der Abstand um weniger als 1 Cent verändert hat (vorläufig) oder wenn sich der Teilton entfernt hat, aber noch im grünen Bereich liegt.
+- Haben nicht alle Schläge Platz, lässt sich der Verlauf seitlich schieben.
 
 Ampelschwellen (vorläufig, zentral im Code konfigurierbar, mit dem Stimmer zu bestätigen):
 
@@ -220,7 +215,7 @@ Settings     displayMode, developerMode, lastInstrumentId, installHintDismissed
 - Wird ein Instrument gelöscht, werden seine Sessions und Messungen mitgelöscht (mit Bestätigung).
 
 - Gespeichert werden die **gemessenen Frequenzen**, nicht die Cent-Werte. Cent werden erst bei der Anzeige berechnet. So bleiben alte Messungen gültig, wenn sich Modus, Toleranzen oder Darstellung ändern, und die Daten sind die Grundlage für Phase 2.
-- **Verlauf innerhalb einer Session («History»):** Pro Teilton zeigt eine Kurve die Abweichung in Cent über alle Schläge auf die Delle, mit dem Wert an jedem Punkt und dem grünen Bereich als Band. Die drei Kurven liegen untereinander, die Schläge sind ausgerichtet und ein Cent ist überall gleich hoch. So sieht der Stimmer, was ein Schlag bei F1, F2 und F3 zugleich bewirkt hat. Links stehen Wert und Veränderung des gewählten Schlags, am Anfang ist das der letzte. Ein Klick auf einen Schlag wählt ihn aus. Haben nicht alle Schläge Platz, lässt sich der Verlauf seitlich schieben.
+- **Verlauf innerhalb einer Session:** siehe «Anzeige — Werte».
 - **Verlauf über Sessions:** Pro Instrument gibt es eine Liste der vergangenen Sessions, die man nur lesend öffnen kann.
 - Einstellungen (Anzeigemodus, Entwicklermodus, zuletzt gewähltes Instrument) werden ebenfalls lokal gespeichert. Beim Öffnen springt die App zum zuletzt gewählten Instrument.
 - Die App bittet den Browser, die Daten dauerhaft zu behalten (`navigator.storage.persist()`). iOS Safari löscht Daten von Websites nach 7 Tagen ohne Nutzung, für eine auf dem Home-Bildschirm installierte PWA gilt das nicht. Die App empfiehlt deshalb die Installation.

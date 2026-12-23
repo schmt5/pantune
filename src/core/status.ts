@@ -3,8 +3,6 @@ import { cents, mapTriple, type Triple } from './music'
 
 export type Status = 'good' | 'slight' | 'bad'
 
-export type Direction = 'sharp' | 'flat' | 'exact'
-
 const SEVERITY: Record<Status, number> = { good: 0, slight: 1, bad: 2 }
 
 /** A value exactly on a threshold gets the better status. */
@@ -13,12 +11,6 @@ export function classify(deviationCents: number, thresholds: StatusThresholds): 
   if (distance <= thresholds.good) return 'good'
   if (distance <= thresholds.slight) return 'slight'
   return 'bad'
-}
-
-export function direction(deviationCents: number): Direction {
-  if (deviationCents > 0) return 'sharp'
-  if (deviationCents < 0) return 'flat'
-  return 'exact'
 }
 
 /**

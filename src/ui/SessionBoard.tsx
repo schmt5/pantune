@@ -4,18 +4,13 @@ import type { DisplayMode } from '../core/evaluate'
 import type { Scale } from '../core/scales'
 import type { Status } from '../core/status'
 import type { Measurement } from '../data/db'
+import { DeveloperDetails } from './DeveloperDetails'
 import { FieldHistory } from './FieldHistory'
 import { fieldStatusLabel, formatNote, MODE_DESCRIPTIONS } from './format'
 import { HandpanDiagram } from './HandpanDiagram'
-import { evaluateMeasurement, latestByField } from './measurements'
+import { evaluateMeasurement, latestByField, strikeText } from './measurements'
 import { ModeSwitch } from './ModeSwitch'
-import { DeveloperDetails, NoMatchView, ResultView } from './ResultView'
-import { Segmented } from './Segmented'
 import { SpectrumView } from './SpectrumView'
-
-type FieldView = 'latest' | 'history'
-const FIELD_VIEWS: readonly FieldView[] = ['latest', 'history']
-const FIELD_VIEW_LABELS: Record<FieldView, string> = { latest: 'Latest', history: 'History' }
 
 interface SessionBoardProps {
   scale: Scale
@@ -41,8 +36,8 @@ interface SessionBoardProps {
 
 /**
  * The instrument with every field coloured by its latest strike in the session, next to it the
- * latest values or the history of the selected field, and the spectrum at the bottom. Used for
- * live tuning and past sessions.
+ * strikes on the selected field, and the spectrum of one of them at the bottom. Used for live
+ * tuning and past sessions.
  */
 export function SessionBoard({
   scale,
@@ -59,7 +54,6 @@ export function SessionBoard({
   children,
 }: SessionBoardProps) {
   const [picked, setPicked] = useState<{ id: number; strikeKey: number } | null>(null)
-  const [view, setView] = useState<FieldView>('latest')
   const detail = useRef<HTMLDivElement>(null)
 
   const statuses = new Map<string, Status | null>()
@@ -70,20 +64,13 @@ export function SessionBoard({
   const fieldMeasurements = measurements.filter((m) => m.field === selectedField)
   const pickedMeasurement =
     picked && picked.strikeKey === strikeKey ? fieldMeasurements.find((m) => m.id === picked.id) : undefined
-  const shown = pickedMeasurement ?? (noMatch ? undefined : fieldMeasurements.at(-1))
-  // The history stays in view while a strike is measured or was not recognised.
-  const historyShown = shown ?? fieldMeasurements.at(-1)
+  const shown = pickedMeasurement ?? fieldMeasurements.at(-1)
   const shownStatus = shown && !measuring ? evaluateMeasurement(shown, mode).status : null
 
   function selectField(field: string) {
     setPicked(null)
     onSelectField(field)
     requestAnimationFrame(() => revealDetail(detail.current))
-  }
-
-  function changeView(next: FieldView) {
-    if (next === 'latest') setPicked(null)
-    setView(next)
   }
 
   return (
@@ -110,41 +97,30 @@ export function SessionBoard({
               <h2 className="board__note">{formatNote(selectedField)}</h2>
               {selectedField === scale.ding && <span className="board__badge">Ding</span>}
               {shownStatus && <span className={`chip chip--${shownStatus}`}>{fieldStatusLabel(shownStatus)}</span>}
-              <Segmented
-                options={FIELD_VIEWS}
-                labels={FIELD_VIEW_LABELS}
-                value={view}
-                onChange={changeView}
-                label="Values to show"
-              />
+              {measuring && shown && <span className="chip chip--measuring">Measuring…</span>}
             </header>
 
             {!measuring && noMatch && !pickedMeasurement && <NoMatchView field={formatNote(selectedField)} />}
-            {view === 'latest' ? (
-              <div className="board__result" aria-live="polite">
-                {measuring && <MeasuringView />}
-                {!measuring && shown && (
-                  <ResultView measurement={shown} previous={fieldMeasurements.at(-2)} mode={mode} />
-                )}
-              </div>
-            ) : (
-              historyShown && (
-                <FieldHistory
-                  field={selectedField}
-                  measurements={fieldMeasurements}
-                  mode={mode}
-                  shown={historyShown}
-                  onShow={(id) => setPicked({ id, strikeKey })}
-                  onShowLatest={() => setPicked(null)}
-                />
-              )
+            {measuring && !shown && <MeasuringView />}
+            {shown && (
+              <FieldHistory
+                field={selectedField}
+                measurements={fieldMeasurements}
+                mode={mode}
+                shown={shown}
+                onShow={(id) => setPicked({ id, strikeKey })}
+                onShowLatest={() => setPicked(null)}
+              />
             )}
-            {!measuring && !noMatch && fieldMeasurements.length === 0 && (
+            {!measuring && !noMatch && !shown && (
               <p className="board__empty">No strikes on {formatNote(selectedField)} in this session yet.</p>
             )}
-            {!measuring && shown && developerMode && <DeveloperDetails measurement={shown} mode={mode} />}
+            {shown && developerMode && <DeveloperDetails measurement={shown} mode={mode} />}
           </>
         )}
+        <p className="visually-hidden" aria-live="polite">
+          {shown && !measuring && strikeText(fieldMeasurements.indexOf(shown) + 1, shown, mode)}
+        </p>
         <footer className="board__mode">
           <ModeSwitch mode={mode} />
           <p className="hint">{MODE_DESCRIPTIONS[mode]}</p>
@@ -155,7 +131,7 @@ export function SessionBoard({
 
       <div className="board__chart">
         <SpectrumView
-          measurement={measuring ? null : (shown ?? null)}
+          measurement={shown ?? null}
           mode={mode}
           emptyText={
             selectedField === null
@@ -176,20 +152,29 @@ function isWide(): boolean {
 }
 
 /**
- * On phones the result sits below the instrument: after a field is picked, scroll just far
- * enough that the top of the result is in view above the listen bar.
+ * On phones the values sit below the instrument: after a field is picked, scroll just far
+ * enough that they are in view above the listen bar.
  */
 function revealDetail(detail: HTMLElement | null) {
   if (!detail || isWide()) return
   const visibleBottom = window.innerHeight - 110
-  const wanted = 280
+  const wanted = 430
   const top = detail.getBoundingClientRect().top
   if (top <= visibleBottom - wanted) return
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   window.scrollBy({ top: top - (visibleBottom - wanted), behavior: reduceMotion ? 'auto' : 'smooth' })
 }
 
-/** Shown while a strike rings: fills up over the time the analysis needs. */
+function NoMatchView({ field }: { field: string }) {
+  return (
+    <div className="no-match" role="status">
+      <p className="no-match__title">No matching tone detected.</p>
+      <p className="hint">Make sure you struck {field} and let it ring.</p>
+    </div>
+  )
+}
+
+/** Shown while the first strike on a field rings: fills up over the time the analysis needs. */
 function MeasuringView() {
   const seconds = ANALYSIS_CONFIG.settleTime + ANALYSIS_CONFIG.analysisDuration
   return (

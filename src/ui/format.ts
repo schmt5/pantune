@@ -1,7 +1,6 @@
 import type { Trend } from '../core/change'
 import type { DisplayMode } from '../core/evaluate'
-import type { Direction, Status } from '../core/status'
-import { direction } from '../core/status'
+import type { Status } from '../core/status'
 
 export const MODE_LABELS: Record<DisplayMode, string> = { target: 'Target', harmonic: 'Harmonic' }
 
@@ -15,13 +14,6 @@ export function formatCents(value: number): string {
   const rounded = Math.round(value * 10) / 10
   if (rounded === 0) return '0.0'
   return `${rounded > 0 ? '+' : '−'}${Math.abs(rounded).toFixed(1)}`
-}
-
-const DIRECTION_LABELS: Record<Direction, string> = { sharp: 'Sharp', flat: 'Flat', exact: 'In tune' }
-
-/** Short verdict for one partial: in tune, or which way it is off. */
-export function statusLabel(status: Status, deviation: number): string {
-  return status === 'good' ? 'In tune' : DIRECTION_LABELS[direction(deviation)]
 }
 
 const STATUS_NAMES: Record<Status, string> = { good: 'in tune', slight: 'slightly off', bad: 'off' }

@@ -5,7 +5,7 @@ import { PARTIAL_LABELS } from '../core/music'
 import type { Measurement } from '../data/db'
 import { ChangeText } from './ChangeText'
 import { formatCents, formatNote, formatTime } from './format'
-import { evaluateMeasurement, strikeChanges } from './measurements'
+import { evaluateMeasurement, strikeChanges, strikeText } from './measurements'
 
 /** Room for this many strikes from the start, so that the first ones do not stretch over the full width. */
 const MIN_SLOTS = 5
@@ -115,7 +115,7 @@ export function FieldHistory({ field, measurements, mode, shown, onShow, onShowL
                     type="button"
                     className={`history__strike${i === shownIndex ? ' is-shown' : ''}`}
                     aria-pressed={i === shownIndex}
-                    aria-label={strikeText(i + 1, measurement, evaluations[i])}
+                    aria-label={strikeText(i + 1, measurement, mode)}
                     onClick={() => onShow(measurement.id)}
                   >
                     {i + 1}
@@ -134,13 +134,6 @@ export function FieldHistory({ field, measurements, mode, shown, onShow, onShowL
 function extentOf(values: readonly (number | null)[], tolerance: number) {
   const found = values.filter((value) => value !== null)
   return { low: Math.min(-tolerance, ...found), high: Math.max(tolerance, ...found) }
-}
-
-function strikeText(number: number, measurement: Measurement, { deviations }: Evaluation): string {
-  const values = PARTIAL_LABELS.map(
-    (label, i) => `${label} ${deviations[i] === null ? 'not found' : formatCents(deviations[i])}`,
-  )
-  return `Strike ${number}, ${formatTime(measurement.timestamp)}: ${values.join(', ')}`
 }
 
 interface CurveProps {

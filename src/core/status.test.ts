@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { STATUS_THRESHOLDS } from './config'
 import { partialTargets, shiftCents } from './music'
-import { classify, direction, fieldStatus, partialStatuses, targetDeviations } from './status'
+import { classify, fieldStatus, partialStatuses, targetDeviations } from './status'
 
 describe('classify', () => {
   const thresholds = { good: 3, slight: 8 }
@@ -12,14 +12,6 @@ describe('classify', () => {
     expect(classify(3.01, thresholds)).toBe('slight')
     expect(classify(8, thresholds)).toBe('slight')
     expect(classify(-8.01, thresholds)).toBe('bad')
-  })
-})
-
-describe('direction', () => {
-  it('tells sharp from flat', () => {
-    expect(direction(1.2)).toBe('sharp')
-    expect(direction(-0.1)).toBe('flat')
-    expect(direction(0)).toBe('exact')
   })
 })
 

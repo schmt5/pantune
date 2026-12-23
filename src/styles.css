@@ -932,19 +932,11 @@ input {
   min-height: 12rem;
 }
 
-.board__result:empty {
-  display: none;
-}
-
 .board__field {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.6rem;
-}
-
-.board__field .segmented {
-  margin-left: auto;
 }
 
 .board__mode {
@@ -1006,6 +998,11 @@ input {
 .chip--bad {
   color: var(--bad);
   background: var(--bad-soft);
+}
+
+.chip--measuring {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .measuring {
@@ -1205,44 +1202,7 @@ input {
   background: var(--bad-fill);
 }
 
-/* Values of the latest strike */
-
-.result {
-  border-collapse: collapse;
-  width: 100%;
-}
-
-.result th,
-.result td {
-  padding: 0.65rem 0.25rem;
-  text-align: left;
-}
-
-.result thead th {
-  padding-block: 0 0.4rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-.result tbody th,
-.result tbody td {
-  border-top: 1px solid var(--border);
-}
-
-.result tbody th {
-  width: 3rem;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.result__cents {
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.4rem);
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
+/* How far a partial moved since the strike before */
 
 .change {
   font-size: 0.85rem;
@@ -1267,7 +1227,7 @@ input {
   color: var(--bad);
 }
 
-.result--empty {
+.no-match {
   display: grid;
   gap: 0.25rem;
   padding: 1rem;
@@ -1275,37 +1235,8 @@ input {
   background: var(--slight-soft);
 }
 
-.result__message {
+.no-match__title {
   font-weight: 650;
-}
-
-.status {
-  display: inline-block;
-  padding: 0.15rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.status--good {
-  color: var(--good);
-  background: var(--good-soft);
-}
-
-.status--slight {
-  color: var(--slight);
-  background: var(--slight-soft);
-}
-
-.status--bad {
-  color: var(--bad);
-  background: var(--bad-soft);
-}
-
-.status--none {
-  color: var(--muted);
-  background: var(--surface-sunken);
 }
 
 /* Spectrum: the whole tone at the bottom, each partial magnified above it */
