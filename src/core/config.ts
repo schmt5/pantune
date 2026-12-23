@@ -1,5 +1,5 @@
 import type { Triple } from './music'
-import type { SpectrumWindowConfig } from './spectrum'
+import type { SpectrumOverviewConfig, SpectrumWindowConfig } from './spectrum'
 
 /** Maximum absolute deviation in cents for each status. Anything above `slight` is bad. */
 export interface StatusThresholds {
@@ -49,6 +49,8 @@ export interface AnalysisConfig {
   maxF1BelowStrongestDb: number
   /** Spectrum slices kept for the diagram, around each partial's target. */
   spectrum: SpectrumWindowConfig
+  /** Spectrum of the whole tone kept for the diagram. */
+  overview: SpectrumOverviewConfig
   onset: OnsetConfig
 }
 
@@ -62,6 +64,8 @@ export const ANALYSIS_CONFIG: AnalysisConfig = {
   minSnrDb: 20,
   maxF1BelowStrongestDb: 30,
   spectrum: { rangeCents: 60, stepCents: 0.5, floorDb: -60 },
+  // Half an F1 of room on both sides puts F1, F2 and F3 in the middle of three equal thirds.
+  overview: { fromRatio: 0.5, toRatio: 3.5, stepRatio: 0.0025, floorDb: -60 },
   onset: {
     frameDuration: 0.01,
     minLevelDb: -50,

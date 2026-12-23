@@ -13,6 +13,8 @@ interface ListenBarProps {
   mic: MicState
   field: string | null
   measuring: boolean
+  /** The selected field was just struck, so the next click listens for another strike. */
+  again: boolean
   onStart(): void
   onStop(): void
 }
@@ -21,7 +23,7 @@ interface ListenBarProps {
  * Microphone and what to do next, in one bar at the bottom of the screen where the
  * thumb reaches it.
  */
-export function ListenBar({ mic, field, measuring, onStart, onStop }: ListenBarProps) {
+export function ListenBar({ mic, field, measuring, again, onStart, onStop }: ListenBarProps) {
   const note = field && formatNote(field)
 
   if (mic.kind === 'error') {
@@ -48,12 +50,12 @@ export function ListenBar({ mic, field, measuring, onStart, onStop }: ListenBarP
         <div className="listen-bar__text">
           <span className="listen-bar__state">
             <span className="listen-bar__dot" aria-hidden="true" />
-            Microphone off
+            Not listening
           </span>
-          <span className="listen-bar__hint">Pantune detects every strike by itself.</span>
+          <span className="listen-bar__hint">One strike at a time.</span>
         </div>
         <button type="button" className="button button--primary" onClick={onStart} disabled={mic.kind === 'starting'}>
-          {mic.kind === 'starting' ? 'Starting…' : 'Start listening'}
+          {mic.kind === 'starting' ? 'Starting…' : again ? 'Listen again' : 'Start listening'}
         </button>
       </div>
     )

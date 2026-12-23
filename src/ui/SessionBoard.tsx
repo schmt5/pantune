@@ -29,13 +29,13 @@ interface SessionBoardProps {
   placeholder: ReactNode
   /** Controls under the instrument, e.g. the microphone. */
   controls?: ReactNode
-  /** Extra content below the result, e.g. developer tools. */
+  /** Extra content below the strike history, e.g. developer tools. */
   children?: ReactNode
 }
 
 /**
  * The instrument with every field coloured by its latest strike in the session, plus the
- * result and strike history of the selected field. Used for live tuning and past sessions.
+ * result, spectrum and strike history of the selected field. Used for live tuning and past sessions.
  */
 export function SessionBoard({
   scale,
@@ -53,7 +53,7 @@ export function SessionBoard({
 }: SessionBoardProps) {
   const [picked, setPicked] = useState<{ id: number; strikeKey: number } | null>(null)
   const detail = useRef<HTMLDivElement>(null)
-  const fieldHeader = useRef<HTMLElement>(null)
+  const board = useRef<HTMLDivElement>(null)
 
   const statuses = new Map<string, Status | null>()
   for (const [field, measurement] of latestByField(measurements)) {
@@ -74,7 +74,7 @@ export function SessionBoard({
   }
 
   return (
-    <div className="board">
+    <div className="board" ref={board}>
       <div className="board__instrument">
         <HandpanDiagram
           ding={scale.ding}
@@ -93,7 +93,7 @@ export function SessionBoard({
           placeholder
         ) : (
           <>
-            <header className="board__field" ref={fieldHeader}>
+            <header className="board__field">
               <h2 className="board__note">{formatNote(selectedField)}</h2>
               {selectedField === scale.ding && <span className="board__badge">Ding</span>}
               {shownStatus && <span className={`chip chip--${shownStatus}`}>{fieldStatusLabel(shownStatus)}</span>}
@@ -112,14 +112,33 @@ export function SessionBoard({
                   </p>
                 )}
                 <ResultView measurement={shown} mode={mode} />
-                <SpectrumView measurement={shown} mode={mode} />
                 {developerMode && <DeveloperDetails measurement={shown} mode={mode} />}
               </>
             )}
             {!measuring && !shown && !noMatch && (
               <p className="board__empty">No strikes on {formatNote(selectedField)} in this session yet.</p>
             )}
+          </>
+        )}
+      </div>
 
+      <div className="board__chart">
+        <SpectrumView
+          measurement={measuring ? null : (shown ?? null)}
+          mode={mode}
+          emptyText={
+            selectedField === null
+              ? 'Select a tone field to see its spectrum.'
+              : measuring
+                ? 'Measuring…'
+                : 'No spectrum to show yet.'
+          }
+        />
+      </div>
+
+      {(fieldMeasurements.length > 0 || children) && (
+        <div className="board__more">
+          {selectedField !== null && (
             <FieldHistory
               field={selectedField}
               measurements={fieldMeasurements}
@@ -127,15 +146,20 @@ export function SessionBoard({
               shownId={shown?.id ?? null}
               onShow={(id) => {
                 setPicked({ id, strikeKey })
-                requestAnimationFrame(() => revealResult(fieldHeader.current))
+                requestAnimationFrame(() => revealResult(isWide() ? board.current : detail.current))
               }}
             />
-          </>
-        )}
-        {children}
-      </div>
+          )}
+          {children}
+        </div>
+      )}
     </div>
   )
+}
+
+/** Instrument and result side by side with the chart on top; matches the breakpoint in styles.css. */
+function isWide(): boolean {
+  return window.matchMedia('(min-width: 56rem)').matches
 }
 
 /**
@@ -143,7 +167,7 @@ export function SessionBoard({
  * enough that the top of the result is in view above the listen bar.
  */
 function revealDetail(detail: HTMLElement | null) {
-  if (!detail || window.matchMedia('(min-width: 56rem)').matches) return
+  if (!detail || isWide()) return
   const visibleBottom = window.innerHeight - 110
   const wanted = 280
   const top = detail.getBoundingClientRect().top
@@ -153,10 +177,10 @@ function revealDetail(detail: HTMLElement | null) {
 }
 
 /** After a strike is picked from the history below the result, bring the result back into view. */
-function revealResult(header: HTMLElement | null) {
-  if (!header || header.getBoundingClientRect().top >= 0) return
+function revealResult(result: HTMLElement | null) {
+  if (!result || result.getBoundingClientRect().top >= 0) return
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  header.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' })
+  result.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' })
 }
 
 /** Shown while a strike rings: fills up over the time the analysis needs. */

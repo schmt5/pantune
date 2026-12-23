@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { analyzeRecording } from './analysis'
 import { ANALYSIS_CONFIG } from './config'
 import { partialTargets } from './music'
-import { spectrumWindow, strongestCents } from './spectrum'
+import { spectrumOverview, spectrumWindow, strongestCents } from './spectrum'
 import { testStrike } from './synth'
 
 describe('spectrum windows', () => {
@@ -27,7 +27,9 @@ describe('spectrum windows', () => {
   it('has no spectra without a match', () => {
     const targets = partialTargets('D4')
     const samples = testStrike(partialTargets('A3'), [0, 0, 0], { sampleRate: 48000, seed: 2 })
-    expect(analyzeRecording(samples, 48000, targets).analysis.spectra).toBeNull()
+    const { analysis } = analyzeRecording(samples, 48000, targets)
+    expect(analysis.spectra).toBeNull()
+    expect(analysis.overview).toBeNull()
   })
 
   it('keeps a peak that falls between grid points where bins are dense', () => {
@@ -39,5 +41,37 @@ describe('spectrum windows', () => {
     const window = spectrumWindow(magnitudes, binWidth, center, { rangeCents: 10, stepCents: 1, floorDb: -40 })
     expect(Math.max(...window.levels)).toBe(0)
     expect(Math.min(...window.levels)).toBe(-40)
+  })
+})
+
+describe('spectrum overview', () => {
+  it.each(['C#3', 'D4', 'C#5'] as const)('shows all three partials of %s at 1, 2 and 3 times F1', (note) => {
+    const targets = partialTargets(note)
+    const samples = testStrike(targets, [0, 0, 0], { sampleRate: 48000, seed: 5 })
+    const { overview } = analyzeRecording(samples, 48000, targets).analysis
+    expect(overview).not.toBeNull()
+    const { startRatio, stepRatio, levels } = overview!
+    expect(levels).toHaveLength(1201)
+    expect(Math.max(...levels)).toBe(0)
+    for (const ratio of [1, 2, 3]) {
+      // The strongest point within a quarter of F1 around the partial is the partial itself.
+      const from = Math.round((ratio - 0.25 - startRatio) / stepRatio)
+      const part = levels.subarray(from, from + Math.round(0.5 / stepRatio) + 1)
+      const strongest = part.indexOf(Math.max(...part))
+      expect(Math.abs(startRatio + (from + strongest) * stepRatio - ratio)).toBeLessThanOrEqual(0.006)
+    }
+  })
+
+  it('keeps a peak that falls between grid points', () => {
+    const magnitudes = new Float64Array(8000).fill(0.001)
+    magnitudes[4003] = 1
+    const { levels } = spectrumOverview(magnitudes, 0.25, 1000, {
+      fromRatio: 0.5,
+      toRatio: 1.5,
+      stepRatio: 0.01,
+      floorDb: -40,
+    })
+    expect(levels.indexOf(0)).toBe(50)
+    expect(Math.min(...levels)).toBe(-40)
   })
 })

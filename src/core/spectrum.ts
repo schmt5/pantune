@@ -18,11 +18,26 @@ export interface SpectrumWindowConfig {
   floorDb: number
 }
 
+/** The spectrum of the whole tone, on an even frequency axis in multiples of F1's target. */
+export interface SpectrumOverview {
+  /** Position of the first point, as a multiple of F1's target. */
+  startRatio: number
+  /** Distance between two points, as a multiple of F1's target. */
+  stepRatio: number
+  /** Level of each point in dB, 0 at the strongest point, never below the floor. */
+  levels: Float32Array
+}
+
+export interface SpectrumOverviewConfig {
+  fromRatio: number
+  toRatio: number
+  stepRatio: number
+  /** Lowest level kept, in dB below the strongest point. */
+  floorDb: number
+}
+
 /**
- * Samples the magnitude spectrum on an even cents grid around `center`. Where bins are
- * denser than the grid (high notes), each point keeps the strongest bin it covers, so
- * that narrow peaks are not lost; where they are sparser, it interpolates between bins.
- */
+ * Samples the magnitude spectrum on an even cents grid around `center`. */
 export function spectrumWindow(
   magnitudes: ArrayLike<number>,
   binWidth: number,
@@ -30,8 +45,34 @@ export function spectrumWindow(
   { rangeCents, stepCents, floorDb }: SpectrumWindowConfig,
 ): SpectrumWindow {
   const count = Math.round((2 * rangeCents) / stepCents) + 1
+  const binAt = (i: number) => shiftCents(center, -rangeCents + i * stepCents) / binWidth
+  return { startCents: -rangeCents, stepCents, levels: sampleLevels(magnitudes, count, binAt, floorDb) }
+}
+
+/** Samples the magnitude spectrum on an even frequency grid around all three partials. */
+export function spectrumOverview(
+  magnitudes: ArrayLike<number>,
+  binWidth: number,
+  f1Target: number,
+  { fromRatio, toRatio, stepRatio, floorDb }: SpectrumOverviewConfig,
+): SpectrumOverview {
+  const count = Math.round((toRatio - fromRatio) / stepRatio) + 1
+  const binAt = (i: number) => ((fromRatio + i * stepRatio) * f1Target) / binWidth
+  return { startRatio: fromRatio, stepRatio, levels: sampleLevels(magnitudes, count, binAt, floorDb) }
+}
+
+/**
+ * Levels in dB at `count` grid points; `binAt` gives the (fractional) bin of a grid position.
+ * Where bins are denser than the grid, each point keeps the strongest bin it covers, so that
+ * narrow peaks are not lost; where they are sparser, it interpolates between bins.
+ */
+function sampleLevels(
+  magnitudes: ArrayLike<number>,
+  count: number,
+  binAt: (i: number) => number,
+  floorDb: number,
+): Float32Array {
   const values = new Float64Array(count)
-  const binAt = (cents: number) => shiftCents(center, cents) / binWidth
   const last = magnitudes.length - 1
 
   const interpolate = (bin: number) => {
@@ -42,11 +83,9 @@ export function spectrumWindow(
   }
 
   for (let i = 0; i < count; i++) {
-    const cents = -rangeCents + i * stepCents
-    const from = binAt(cents - stepCents / 2)
-    const to = binAt(cents + stepCents / 2)
-    let value = interpolate(binAt(cents))
-    for (let k = Math.ceil(from); k <= Math.floor(to) && k <= last; k++) value = Math.max(value, magnitudes[k])
+    let value = interpolate(binAt(i))
+    const to = Math.min(Math.floor(binAt(i + 0.5)), last)
+    for (let k = Math.max(0, Math.ceil(binAt(i - 0.5))); k <= to; k++) value = Math.max(value, magnitudes[k])
     values[i] = value
   }
 
@@ -56,7 +95,7 @@ export function spectrumWindow(
     const db = strongest > 0 ? 20 * Math.log10(values[i] / strongest) : floorDb
     levels[i] = Math.max(floorDb, Number.isFinite(db) ? db : floorDb)
   }
-  return { startCents: -rangeCents, stepCents, levels }
+  return levels
 }
 
 /** Position of the strongest point in cents from the target. */

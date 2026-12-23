@@ -32,7 +32,7 @@ export function SessionPage({ instrumentId, sessionId, settings }: SessionPagePr
   const { instrument, session, measurements } = data
 
   return (
-    <div className="page page--wide">
+    <div className="page page--board">
       <header className="page__header">
         <div className="page__heading">
           <a className="page__back" href={routeHref({ page: 'sessions', instrumentId })}>

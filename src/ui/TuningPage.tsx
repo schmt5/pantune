@@ -49,12 +49,12 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
 
   const { mic, measuring, outcome } = tuner
   const latestOfField = measurements.filter((m) => m.field === selectedField).at(-1)
+  const fieldOutcome =
+    outcome?.target.instrumentId === instrumentId && outcome.target.field === selectedField ? outcome : null
   const noMatch =
-    outcome !== null &&
-    outcome.measurement === null &&
-    outcome.target.instrumentId === instrumentId &&
-    outcome.target.field === selectedField &&
-    (latestOfField === undefined || outcome.at > latestOfField.timestamp)
+    fieldOutcome !== null &&
+    fieldOutcome.measurement === null &&
+    (latestOfField === undefined || fieldOutcome.at > latestOfField.timestamp)
 
   async function newSession() {
     setStartingSession(true)
@@ -64,7 +64,7 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
   }
 
   return (
-    <div className="page page--wide page--with-bar">
+    <div className="page page--board page--with-bar">
       <header className="page__header">
         <div className="page__heading">
           <a className="page__back" href={routeHref({ page: 'instruments' })}>
@@ -115,11 +115,18 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
         placeholder={
           <div className="board__placeholder">
             <p className="board__placeholder-title">Select a tone field</p>
-            <p className="board__empty">Tap the field you want to tune, then strike it and let it ring.</p>
+            <p className="board__empty">Tap the field you want to tune, start listening, then strike it and let it ring.</p>
           </div>
         }
         controls={
-          <ListenBar mic={mic} field={selectedField} measuring={measuring} onStart={tuner.start} onStop={tuner.stop} />
+          <ListenBar
+            mic={mic}
+            field={selectedField}
+            measuring={measuring}
+            again={fieldOutcome !== null}
+            onStart={tuner.start}
+            onStop={tuner.stop}
+          />
         }
       >
         {settings.developerMode && (

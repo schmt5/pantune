@@ -1,6 +1,6 @@
 # Pantune
 
-A tuner for handpan makers. Strike a tone field and Pantune measures its three partials (F1, F2 and F3), shows how far each is from its target in cents, and colours the field on a diagram of the whole instrument. Every strike is kept, per instrument and tuning session, on the device.
+A tuner for handpan makers. Start listening, strike a tone field and Pantune measures its three partials (F1, F2 and F3), shows how far each is from its target in cents, and colours the field on a diagram of the whole instrument. Every strike is kept, per instrument and tuning session, on the device.
 
 "Pantune" is a working title. The specification is in [docs/spec-phase-1.md](docs/spec-phase-1.md) (German).
 

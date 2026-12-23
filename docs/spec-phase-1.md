@@ -1,7 +1,8 @@
-# Handpan Tuner - Spezifikation Phase 1 (v1.2)
+# Handpan Tuner - Spezifikation Phase 1 (v1.3)
 
 21\. Dez. 2026 - @Thierry — Version 1.1 (Entscheidungen aus der Review eingearbeitet)
 22\. Dez. 2026 — Version 1.2 (Stand der Umsetzung: Harmonic umgesetzt, Datenmodell, PWA, Testmodus)
+23\. Dez. 2026 — Version 1.3 (Zuhören pro Klick statt dauerhaft, ein Spektrum-Diagramm mit Zooms über die volle Bildschirmbreite)
 
 ## 1. Akustisches Fachwissen
 
@@ -103,15 +104,16 @@ Phase 1 liefert eine App, die den Zustand eines Handpans visuell und zahlenmäss
 2. Er setzt die letzte Session fort oder startet mit «New session» eine neue (z. B. für einen neuen Stimmtermin). Schläge landen immer in der neuesten Session; gibt es noch keine, beginnt sie mit dem ersten Schlag.
 3. Er wählt im Handpan-Diagramm die Delle, die er stimmen will.
 4. Die App berechnet die Sollwerte: F1 = Frequenz der Note, F2 = 2 × F1, F3 = 3 × F1 (exaktes Verhältnis 1:2:3, nicht die temperierte Note). Beispiel D4 bei 440 Hz: F1 = 293.66 Hz, F2 = 587.33 Hz, F3 = 880.99 Hz.
-5. Die App hört dauerhaft über das Mikrofon zu. Die Erlaubnis wird einmal erfragt. Wird sie abgelehnt, erscheint ein freundlicher Hinweis («Pantune needs your microphone to measure tones») mit einer Schaltfläche, um erneut anzufragen.
-6. Die App erkennt einen Schlag automatisch über eine Lautstärke-Schwelle. Es braucht keinen Button.
+5. Er klickt auf «Start listening». Die App hört über das Mikrofon zu, bis ein Schlag gemessen ist. Die Erlaubnis wird einmal erfragt. Wird sie abgelehnt, erscheint ein freundlicher Hinweis («Pantune needs your microphone to measure tones») mit einer Schaltfläche, um erneut anzufragen.
+6. Die App erkennt einen Schlag automatisch über eine Lautstärke-Schwelle. Den Zeitpunkt des Schlags muss niemand bestätigen.
 7. Die App ignoriert die ersten ~0.5 Sekunden (Anschlagsgeräusch).
 8. Die App analysiert den Nachklang (~2–3 Sekunden) und berechnet stabile Ist-Frequenzen pro Peak.
 9. Das Ergebnis erscheint statisch, ohne zitterndes Live-Signal. Es wird als Messung gespeichert, und die Delle wird im Diagramm eingefärbt.
+10. Das Mikrofon geht aus. Für den nächsten Schlag klickt der Stimmer auf «Listen again». So überschreibt kein Geräusch und kein ungewollter Schlag das Ergebnis.
 
 Ein neuer Schlag ersetzt die Anzeige und erzeugt eine neue Messung.
 
-Findet die App keinen passenden Ton (falsche Delle angeschlagen, zu leise, zu viel Störgeräusch), zeigt sie «No matching tone detected» statt Zahlen und speichert nichts.
+Findet die App keinen passenden Ton (falsche Delle angeschlagen, zu leise, zu viel Störgeräusch), zeigt sie «No matching tone detected» statt Zahlen und speichert nichts. Auch danach hört sie erst nach einem Klick wieder zu.
 
 ### Anzeigemodi
 
@@ -147,12 +149,14 @@ Liegt ein Wert genau auf einer Grenze, zählt die bessere Stufe.
 
 ### Anzeige — Diagramm
 
-Ein Frequenzspektrum-Diagramm über die volle Breite, aber mit drei Fokus-Fenstern statt einer linearen Achse:
+Ein einziges Spektrum-Diagramm über die volle Breite des Bildschirms, mit einem Zoom in jeden der drei Peaks:
 
-- Drei Bereiche, je zentriert um den Sollwert von F1, F2 und F3
-- Die Achse jedes Fensters ist in Cent, nicht in Hz: sichtbar sind ±50 Cent. Gespeichert werden ±60 Cent (in 0.5-Cent-Schritten, Pegel in dB relativ zum Maximum des Fensters), damit die Sollposition im Modus Harmonic verschoben werden kann.
-- Der Bereich zwischen den Fenstern wird ausgeblendet
-- Jedes Fenster zeigt den gemessenen Peak, die Sollposition (vertikale Linie) und die Toleranzzone. Diese entspricht dem grünen Bereich der Ampel (F1 ±3 Cent, F2/F3 ±5 Cent).
+- Unten steht der ganze Ton: das Spektrum vom 0.5- bis zum 3.5-Fachen des Soll-F1 auf einer linearen Achse. F1, F2 und F3 liegen damit in der Mitte von drei gleich breiten Dritteln.
+- Darüber steht pro Teilton ein Zoom, zentriert um den Sollwert. Ein Trichter verbindet ihn mit dem Ausschnitt, den er vergrössert.
+- Die Achse jedes Zooms ist in Cent, nicht in Hz: sichtbar sind ±50 Cent. Gespeichert werden ±60 Cent (in 0.5-Cent-Schritten, Pegel in dB relativ zum Maximum des Zooms).
+- Auf breiten Bildschirmen steht das Diagramm über Instrument und Zahlen, auf dem Handy unter den Zahlen.
+- Schläge, die vor Version 1.3 gemessen wurden, zeigen nur die Zooms.
+- Jeder Zoom zeigt den gemessenen Peak, die Sollposition (vertikale Linie) und die Toleranzzone. Diese entspricht dem grünen Bereich der Ampel (F1 ±3 Cent, F2/F3 ±5 Cent).
 - Im Modus Harmonic liegt die Sollposition von F2 und F3 beim Vielfachen des gemessenen F1.
 - Liegt der Peak ausserhalb des sichtbaren Bereichs, steht eine gestrichelte Linie am Rand.
 
@@ -196,6 +200,7 @@ Instrument   id, name, scaleId, referencePitch (440 | 432), createdAt
                         partials: [F1, F2, F3] je { frequency (Hz), amplitude, snrDb }
                                   oder leer, wenn F2/F3 nicht gefunden wurde,
                         spectra: [F1, F2, F3] je Spektrumfenster ±60 Cent,
+                        overview: Spektrum des ganzen Tons (0.5–3.5 × Soll-F1),
                         source ("microphone" | "simulation"),
                         expectedCents (nur bei Testschlägen)
 Settings     displayMode, developerMode, lastInstrumentId, installHintDismissed

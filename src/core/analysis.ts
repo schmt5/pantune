@@ -2,7 +2,7 @@ import { ANALYSIS_CONFIG, type AnalysisConfig } from './config'
 import { fft, nextPowerOfTwo } from './fft'
 import { mapTriple, shiftCents, type Triple } from './music'
 import { findOnset } from './onset'
-import { type SpectrumWindow, spectrumWindow } from './spectrum'
+import { type SpectrumOverview, spectrumOverview, type SpectrumWindow, spectrumWindow } from './spectrum'
 
 export interface PartialMeasurement {
   /** Measured frequency in Hz. Never shown in the normal UI, only stored and converted to cents. */
@@ -20,9 +20,11 @@ export interface StrikeAnalysis {
   partials: Triple<PartialMeasurement | null>
   /** The spectrum around each partial's target, for the diagram; empty without a match. */
   spectra: Triple<SpectrumWindow> | null
+  /** The spectrum of the whole tone, for the diagram; empty without a match. */
+  overview: SpectrumOverview | null
 }
 
-const NO_MATCH: StrikeAnalysis = { matched: false, partials: [null, null, null], spectra: null }
+const NO_MATCH: StrikeAnalysis = { matched: false, partials: [null, null, null], spectra: null, overview: null }
 
 /**
  * Analyses one strike. `samples` must start at the onset of the strike; the first
@@ -56,7 +58,8 @@ export function analyzeStrike(
   if (20 * Math.log10(f1.amplitude / strongest) < -config.maxF1BelowStrongestDb) return NO_MATCH
 
   const spectra = mapTriple(targets, (target) => spectrumWindow(spectrum, binWidth, target, config.spectrum))
-  return { matched: true, partials, spectra }
+  const overview = spectrumOverview(spectrum, binWidth, targets[0], config.overview)
+  return { matched: true, partials, spectra, overview }
 }
 
 /** Finds the onset of the first strike in a recording and analyses it. */

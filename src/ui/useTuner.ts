@@ -60,8 +60,9 @@ function randomDeviations(): Triple<number> {
 }
 
 /**
- * Microphone, strike detection and analysis. Strikes are measured for the current
- * target and stored in its instrument's latest session.
+ * Microphone, strike detection and analysis. Every start listens for one strike: once
+ * its result is in, the microphone is off until it is started again. Strikes are measured
+ * for the current target and stored in its instrument's latest session.
  */
 export function useTuner() {
   const [mic, setMic] = useState<MicState>({ kind: 'off' })
@@ -98,11 +99,13 @@ export function useTuner() {
   }, [])
 
   function handleEvent(event: ListenerEvent) {
+    // The worker may still report sound that was recorded before the microphone stopped.
+    if (!session.current) return
     if (event.type === 'strike') {
       setMeasuring(true)
       return
     }
-    setMeasuring(false)
+    void stop()
     void finish(event.targets, event.analysis, 'microphone', expected.current)
     expected.current = undefined
   }
@@ -127,6 +130,7 @@ export function useTuner() {
         referencePitch: current.referencePitch,
         partials: result.partials,
         ...(result.spectra && { spectra: result.spectra }),
+        ...(result.overview && { overview: result.overview }),
         source,
         ...(expectedCents && { expectedCents }),
       })
