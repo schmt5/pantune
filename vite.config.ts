@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       // The app asks before reloading, so that an update never interrupts a measurement.
       registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png'],
       manifest: {
         name: 'Pantune',
         short_name: 'Pantune',

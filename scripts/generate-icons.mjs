@@ -12,8 +12,31 @@ const COLORS = {
   ding: '#4ba36a',
 }
 
+/** Up to 48 px, eight pale fields blur into the shell: fewer, larger and darker ones stay visible. */
+function smallShapes() {
+  const center = 256
+  const count = 6
+  const list = [{ kind: 'ellipse', cx: center, cy: center, rx: 216, ry: 216, angle: 0, color: COLORS.shell }]
+  for (let k = 0; k < count; k++) {
+    const angle = (k * 360) / count
+    const radians = (angle * Math.PI) / 180
+    list.push({
+      kind: 'ellipse',
+      cx: center + 142 * Math.sin(radians),
+      cy: center + 142 * Math.cos(radians),
+      rx: 38,
+      ry: 46,
+      angle: -angle,
+      color: COLORS.background,
+    })
+  }
+  list.push({ kind: 'ellipse', cx: center, cy: center, rx: 62, ry: 62, angle: 0, color: COLORS.ding })
+  return list
+}
+
 /** Geometry on a 512 × 512 canvas, matching the diagram in the app. */
-function shapes({ inset }) {
+function shapes({ inset, small = false }) {
+  if (small) return smallShapes()
   const center = 256
   const shell = 176 * inset
   const ring = 121 * inset
@@ -39,9 +62,9 @@ function shapes({ inset }) {
   return list
 }
 
-function svg({ rounded, inset }) {
+function svg({ rounded, inset, small }) {
   const radius = rounded ? 112 : 0
-  const body = shapes({ inset })
+  const body = shapes({ inset, small })
     .map((s) =>
       s.kind === 'ring'
         ? `<circle cx="${s.cx}" cy="${s.cy}" r="${s.r - s.width / 2}" fill="none" stroke="${s.color}" stroke-width="${s.width}"/>`
@@ -75,8 +98,8 @@ function insideRoundedSquare(x, y, radius) {
   return Math.hypot(x - cx, y - cy) <= radius
 }
 
-function rasterise(size, { rounded, inset }) {
-  const list = shapes({ inset }).map((s) => ({ ...s, rgb: hex(s.color) }))
+function rasterise(size, { rounded, inset, small }) {
+  const list = shapes({ inset, small }).map((s) => ({ ...s, rgb: hex(s.color) }))
   const background = hex(COLORS.background)
   const radius = rounded ? 112 : 0
   const scale = 512 / size
@@ -149,8 +172,30 @@ function png(size, pixels) {
   ])
 }
 
+/** An .ico file holding one PNG per size. */
+function ico(sizes, options) {
+  const images = sizes.map((size) => rasterise(size, options))
+  const header = Buffer.alloc(6 + 16 * sizes.length)
+  header.writeUInt16LE(1, 2) // type: icon
+  header.writeUInt16LE(sizes.length, 4)
+  let offset = header.length
+  images.forEach((image, i) => {
+    const entry = 6 + 16 * i
+    header[entry] = sizes[i]
+    header[entry + 1] = sizes[i]
+    header.writeUInt16LE(1, entry + 4) // colour planes
+    header.writeUInt16LE(32, entry + 6) // bits per pixel
+    header.writeUInt32LE(image.length, entry + 8)
+    header.writeUInt32LE(offset, entry + 12)
+    offset += image.length
+  })
+  return Buffer.concat([header, ...images])
+}
+
 const out = new URL('../public/', import.meta.url)
-writeFileSync(new URL('favicon.svg', out), svg({ rounded: true, inset: 1 }))
+// Browser tab and the logo in the app header; the .ico is for browsers without SVG favicons.
+writeFileSync(new URL('favicon.svg', out), svg({ rounded: true, inset: 1, small: true }))
+writeFileSync(new URL('favicon.ico', out), ico([16, 32, 48], { rounded: true, inset: 1, small: true }))
 writeFileSync(new URL('pwa-192.png', out), rasterise(192, { rounded: true, inset: 1 }))
 writeFileSync(new URL('pwa-512.png', out), rasterise(512, { rounded: true, inset: 1 }))
 // Maskable icons are cropped to a circle or squircle by the platform: full bleed, content inset.
