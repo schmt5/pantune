@@ -1,9 +1,11 @@
-# Handpan Tuner - Spezifikation Phase 1 (v1.4)
+# Handpan Tuner - Spezifikation Phase 1 (v1.6)
 
 21\. Dez. 2026 - @Thierry — Version 1.1 (Entscheidungen aus der Review eingearbeitet)
 22\. Dez. 2026 — Version 1.2 (Stand der Umsetzung: Harmonic umgesetzt, Datenmodell, PWA, Testmodus)
 23\. Dez. 2026 — Version 1.3 (Zuhören pro Klick statt dauerhaft, ein Spektrum-Diagramm mit Zooms über die volle Bildschirmbreite)
 23\. Dez. 2026 — Version 1.4 (Instrument im App-Header, Diagramm zuoberst, darunter Instrument 1/3 und Werte 2/3, Session zuunterst; Werte immer als Verlauf mit einer Kurve pro Teilton)
+23\. Dez. 2026 — Version 1.5 (Oberfläche auf Deutsch und Englisch)
+24\. Dez. 2026 — Version 1.6 (Aufnahme läuft über mehrere Schläge, bis der Stimmer sie stoppt)
 
 ## 1. Akustisches Fachwissen
 
@@ -96,25 +98,25 @@ Ein normaler Gitarren-Tuner sieht nur Ebene 1 und ist deshalb für Handpans unge
 Phase 1 liefert eine App, die den Zustand eines Handpans visuell und zahlenmässig darstellt. Kein Backend, kein Server, kein ML. Messungen werden lokal auf dem Gerät gespeichert, damit ein Verlauf sichtbar ist.
 
 - **Zielgruppe:** Handpan-Stimmer. Daraus folgen strengere Toleranzen und genaue Zahlen.
-- **Sprache der Oberfläche:** Englisch.
+- **Sprache der Oberfläche:** Deutsch (Standard, in Schweizer Schreibweise) und Englisch. Umgeschaltet wird über ein Symbol neben den Einstellungen; die Wahl bleibt gespeichert. Dieses Dokument nennt Schaltflächen und Texte in der englischen Fassung; «Target» und «Harmonic» heissen auf Deutsch «Sollwert» und «Harmonisch».
 - **Projektname:** «Pantune» ist ein Arbeitstitel.
 
 ### Ablauf
 
-1. Der Stimmer wählt ein Instrument oder legt ein neues an (Name, Skala, Referenzton).
+1. Der Stimmer wählt ein Instrument oder legt mit «New handpan» im Header ein neues an (Name, Skala, Referenzton). Hat er noch kein eigenes, öffnet die App direkt die Stimmansicht mit einem D Kurd in 440 Hz. Dieses vorgegebene Instrument erscheint erst in der Liste, wenn darauf ein Schlag gemessen wurde.
 2. Er setzt die letzte Session fort oder startet mit «Start new session» eine neue (z. B. für einen neuen Stimmtermin). Schläge landen immer in der neuesten Session; gibt es noch keine, beginnt sie mit dem ersten Schlag. Eine Zeile zuunterst auf der Seite nennt die Session (bei einer Session von heute die Startzeit, sonst das Datum), zeigt, wie viele Felder gemessen sind, und führt zu den vergangenen Sessions.
 3. Er wählt im Handpan-Diagramm die Delle, die er stimmen will.
 4. Die App berechnet die Sollwerte: F1 = Frequenz der Note, F2 = 2 × F1, F3 = 3 × F1 (exaktes Verhältnis 1:2:3, nicht die temperierte Note). Beispiel D4 bei 440 Hz: F1 = 293.66 Hz, F2 = 587.33 Hz, F3 = 880.99 Hz.
-5. Er klickt auf «Start listening». Die App hört über das Mikrofon zu, bis ein Schlag gemessen ist. Die Erlaubnis wird einmal erfragt. Wird sie abgelehnt, erscheint ein freundlicher Hinweis («Pantune needs your microphone to measure tones») mit einer Schaltfläche, um erneut anzufragen.
+5. Er klickt auf «Record» (Mikrofon-Symbol). Die App nimmt über das Mikrofon auf, bis er auf «Stop» (abgerundetes Viereck) klickt. Die Erlaubnis wird einmal erfragt. Wird sie abgelehnt, erscheint ein freundlicher Hinweis («Pantune needs your microphone to measure tones») mit einer Schaltfläche, um erneut anzufragen.
 6. Die App erkennt einen Schlag automatisch über eine Lautstärke-Schwelle. Den Zeitpunkt des Schlags muss niemand bestätigen.
 7. Die App ignoriert die ersten ~0.5 Sekunden (Anschlagsgeräusch).
 8. Die App analysiert den Nachklang (~2–3 Sekunden) und berechnet stabile Ist-Frequenzen pro Peak.
 9. Das Ergebnis erscheint statisch, ohne zitterndes Live-Signal. Es wird als Messung gespeichert, und die Delle wird im Diagramm eingefärbt.
-10. Das Mikrofon geht aus. Für den nächsten Schlag klickt der Stimmer auf «Listen again». So überschreibt kein Geräusch und kein ungewollter Schlag das Ergebnis.
+10. Die Aufnahme läuft weiter, und der nächste Schlag wird ohne Klick gemessen. Auch die Delle lässt sich während der Aufnahme wechseln. Der Bildschirm bleibt so lange an, sofern der Browser das unterstützt. Wer hämmert oder spricht, stoppt die Aufnahme, damit kein ungewollter Schlag gemessen wird.
 
 Ein neuer Schlag ersetzt die Anzeige und erzeugt eine neue Messung.
 
-Findet die App keinen passenden Ton (falsche Delle angeschlagen, zu leise, zu viel Störgeräusch), zeigt sie «No matching tone detected» statt Zahlen und speichert nichts. Auch danach hört sie erst nach einem Klick wieder zu.
+Findet die App keinen passenden Ton (falsche Delle angeschlagen, zu leise, zu viel Störgeräusch), zeigt sie «No matching tone detected» statt Zahlen und speichert nichts. Das letzte Ergebnis bleibt sichtbar, und die Aufnahme läuft weiter.
 
 ### Anzeigemodi
 
@@ -130,10 +132,12 @@ Die Messung ist in beiden Modi dieselbe, nur die Berechnung der Anzeige untersch
 ### Aufteilung der Seite
 
 - Name, Skala und Referenzton des Instruments stehen im Header der App. Ein Klick auf das Logo führt zur Liste der Instrumente.
-- Zuoberst folgt direkt das Diagramm über die volle Breite, auch wenn es noch leer ist. So verschiebt sich nichts, wenn ein Ergebnis kommt.
-- Darunter steht auf breiten Bildschirmen links das Instrument mit dem Mikrofon (1/3 der Breite), rechts stehen die Werte der gewählten Delle (2/3). Auf dem Handy stehen sie untereinander, und das Diagramm ist niedriger, damit es mit dem Instrument auf einen Bildschirm passt.
+- Zuoberst folgt direkt das Diagramm über die volle Breite, auch wenn es noch leer ist. So verschiebt sich nichts, wenn ein Ergebnis kommt. Beim unbenutzten vorgegebenen Instrument steht dort eine Kurzanleitung in drei Schritten, bis eine Delle gewählt ist, dazu «See an example».
+- Das Beispiel (`#/example`) zeigt eine erfundene Session auf einem D Kurd: alle Dellen sind gemessen, und die Schläge auf D4 nähern sich dem Sollwert. Die Schläge sind synthetisch, werden aber wirklich analysiert. Sie sind als simuliert beschriftet und werden nicht gespeichert.
+- Darunter steht auf breiten Bildschirmen links das Instrument mit dem Mikrofon (1/3 der Breite), rechts stehen die Werte der gewählten Delle (2/3). Beide zusammen nehmen fast die ganze Breite des Bildschirms ein, mit etwas Rand (höchstens 1920 px). Auf dem Handy stehen sie untereinander, und das Diagramm ist niedriger, damit es mit dem Instrument auf einen Bildschirm passt.
 - Zuunterst steht die Session mit «Past sessions» und «Start new session».
 - Die Werte erscheinen immer als Verlauf aller Schläge der Session. Eine eigene Ansicht nur für den letzten Schlag gibt es nicht.
+- Unter der Stimmansicht und der Liste der Instrumente beschreibt ein Text, was Pantune macht (für neue Besucher und Suchmaschinen). In der installierten App ist er ausgeblendet.
 
 ### Anzeige — Werte
 
@@ -199,7 +203,7 @@ Gespeichert wird lokal im Browser (IndexedDB über Dexie.js), ohne Server und oh
 Datenmodell (umgesetzt):
 
 ```
-Instrument   id, name, scaleId, referencePitch (440 | 432), createdAt
+Instrument   id, name, scaleId, referencePitch (440 | 432), createdAt, starter (nur beim vorgegebenen)
   └─ Session   id, instrumentId, startedAt
        └─ Measurement   id, sessionId, field (z. B. "D4"), timestamp,
                         referencePitch,
@@ -221,14 +225,14 @@ Settings     displayMode, developerMode, lastInstrumentId, installHintDismissed
 - **Verlauf über Sessions:** Pro Instrument gibt es eine Liste der vergangenen Sessions, die man nur lesend öffnen kann.
 - Einstellungen (Anzeigemodus, Entwicklermodus, zuletzt gewähltes Instrument) werden ebenfalls lokal gespeichert. Beim Öffnen springt die App zum zuletzt gewählten Instrument.
 - Die App bittet den Browser, die Daten dauerhaft zu behalten (`navigator.storage.persist()`). iOS Safari löscht Daten von Websites nach 7 Tagen ohne Nutzung, für eine auf dem Home-Bildschirm installierte PWA gilt das nicht. Die App empfiehlt deshalb die Installation.
-- Die Bitte um dauerhafte Speicherung wird beim Anlegen eines Instruments gestellt. Den Stand zeigen die Einstellungen.
+- Die Bitte um dauerhafte Speicherung wird beim Anlegen eines Instruments oder nach dem ersten gemessenen Schlag gestellt. Den Stand zeigen die Einstellungen.
 
 ### Messtechnik
 
 - Das Mikrofon wird ohne Browser-Verarbeitung abgegriffen (`echoCancellation`, `noiseSuppression`, `autoGainControl` aus). Das Verhalten muss auf iOS Safari geprüft werden.
 - Da die Sollwerte bekannt sind, sucht die Analyse jeden Peak in einem schmalen Fenster um den Sollwert und interpoliert zwischen den FFT-Bins. Ziel: ±1 Cent Messgenauigkeit bei synthetischen Testsignalen.
 - Frequenzbereich der aktuellen Skalen: F1 ab 138.6 Hz (C#3), F3 bis ca. 1.7 kHz (3 × C#5).
-- Parameter (Schlag-Schwelle, Ausblendzeit, Analysedauer) liegen zentral an einer Stelle und sind leicht anpassbar. Aktuelle Werte: Ausblendzeit 0.5 s, Analysedauer 2.5 s, Suchfenster ±60 Cent um den Sollwert, Peak mindestens 20 dB über dem Rauschen, F1 höchstens 30 dB unter dem stärksten Peak, Schlag-Erkennung bei einem Anstieg um 6 dB. Alle Werte sind vorläufig und müssen am echten Handpan bestätigt werden.
+- Parameter (Schlag-Schwelle, Ausblendzeit, Analysedauer) liegen zentral an einer Stelle und sind leicht anpassbar. Aktuelle Werte: Ausblendzeit 0.5 s, Analysedauer 2.5 s, Suchfenster ±60 Cent um den Sollwert, Peak mindestens 20 dB über dem Rauschen, F1 höchstens 30 dB unter dem stärksten Peak, F1 nach dem Schlag lauter als davor (sonst klingt die Delle nur nach, und das Geräusch zählt nicht als Schlag), Schlag-Erkennung bei einem Anstieg um 6 dB. Alle Werte sind vorläufig und müssen am echten Handpan bestätigt werden.
 - Schlag-Erkennung und Analyse laufen in einem Web Worker, damit die Oberfläche während der Analyse flüssig bleibt.
 - Mitschwingende Nachbarfelder, vor allem Oktavfelder, können F2 und F3 verfälschen. Die App weist darauf hin, Nachbarfelder abzudämpfen.
 - Ein Entwicklermodus zeigt zusätzlich Hz-Werte und Rohdaten. Er ist nur für die Entwicklung gedacht und im normalen UI nicht sichtbar.

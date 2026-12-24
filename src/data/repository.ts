@@ -1,4 +1,5 @@
 import Dexie from 'dexie'
+import { DEFAULT_SCALE } from '../core/scales'
 import {
   DEFAULT_SETTINGS,
   type Instrument,
@@ -25,6 +26,29 @@ export async function createInstrument(
   now = Date.now(),
 ): Promise<number> {
   return db.instruments.add({ ...data, name: data.name.trim(), createdAt: now })
+}
+
+/**
+ * The instrument for users without one of their own: an unused starter instrument, created
+ * if there is none. Once it was struck, it counts as an instrument of the user.
+ */
+export async function openStarterInstrument(db: PantuneDatabase, now = Date.now()): Promise<number> {
+  return db.transaction('rw', [db.instruments, db.sessions], async () => {
+    for (const instrument of await db.instruments.toArray()) {
+      if (isUnusedStarter(instrument, await latestSession(db, instrument.id))) return instrument.id
+    }
+    return db.instruments.add({
+      name: 'Handpan',
+      scaleId: DEFAULT_SCALE.id,
+      referencePitch: 440,
+      createdAt: now,
+      starter: true,
+    })
+  })
+}
+
+export function isUnusedStarter(instrument: Instrument, lastSession: TuningSession | null | undefined): boolean {
+  return instrument.starter === true && !lastSession
 }
 
 export async function updateInstrument(

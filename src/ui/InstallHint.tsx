@@ -1,4 +1,5 @@
 import { updateSetting } from '../data/store'
+import { useI18n } from '../i18n/context'
 import { isIos, useInstall } from './install'
 
 /**
@@ -6,6 +7,7 @@ import { isIos, useInstall } from './install'
  * deletes the data of websites that were not used for a week.
  */
 export function InstallHint() {
+  const { t } = useI18n()
   const { installed, install } = useInstall()
   if (installed) return null
   const ios = isIos()
@@ -15,18 +17,18 @@ export function InstallHint() {
     <div className="notice">
       <div className="notice__text">
         <p>
-          <strong>Install Pantune</strong> to keep your instruments and strikes safe and to use it offline.
+          <strong>{t.install.title}</strong> {t.install.benefit}
         </p>
-        {ios && <p className="hint">In Safari, tap Share, then “Add to Home Screen”.</p>}
+        {ios && <p className="hint">{t.install.ios}</p>}
       </div>
       <div className="notice__actions">
         {install && (
           <button type="button" className="button button--primary" onClick={install}>
-            Install
+            {t.install.install}
           </button>
         )}
         <button type="button" className="button button--quiet" onClick={() => void updateSetting('installHintDismissed', true)}>
-          Not now
+          {t.install.notNow}
         </button>
       </div>
     </div>

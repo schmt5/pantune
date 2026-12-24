@@ -1,4 +1,5 @@
 import type { Status } from '../core/status'
+import { useI18n } from '../i18n/context'
 import { DING_RADIUS, layoutFields, SHELL_RADIUS } from './handpanLayout'
 
 interface MiniHandpanProps {
@@ -8,15 +9,9 @@ interface MiniHandpanProps {
   statuses: ReadonlyMap<string, Status | null>
 }
 
-const SUMMARY: Record<Status | 'none', string> = {
-  good: 'in tune',
-  slight: 'slightly off',
-  bad: 'off',
-  none: 'not measured',
-}
-
 /** A small picture of the instrument with every field in its status colour, for lists. */
 export function MiniHandpan({ ding, fields, statuses }: MiniHandpanProps) {
+  const { t } = useI18n()
   const counts = new Map<Status | 'none', number>()
   for (const note of [ding, ...fields]) {
     const key = statuses.get(note) ?? 'none'
@@ -24,7 +19,7 @@ export function MiniHandpan({ ding, fields, statuses }: MiniHandpanProps) {
   }
   const label = (['good', 'slight', 'bad', 'none'] as const)
     .filter((key) => counts.has(key))
-    .map((key) => `${counts.get(key)} ${SUMMARY[key]}`)
+    .map((key) => `${counts.get(key)} ${key === 'none' ? t.notMeasured : t.statusText[key]}`)
     .join(', ')
 
   return (

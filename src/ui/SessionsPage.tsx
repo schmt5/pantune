@@ -4,7 +4,7 @@ import type { Status } from '../core/status'
 import type { Settings } from '../data/db'
 import { listSessions, sessionMeasurements } from '../data/repository'
 import { db } from '../data/store'
-import { formatDateTime } from './format'
+import { useI18n } from '../i18n/context'
 import { evaluateMeasurement, latestByField, measuredFieldCount } from './measurements'
 import { MiniHandpan } from './MiniHandpan'
 import { ModeSwitch } from './ModeSwitch'
@@ -13,6 +13,7 @@ import { routeHref } from './router'
 
 /** Past tuning sessions of one instrument, newest first. */
 export function SessionsPage({ instrumentId, settings }: { instrumentId: number; settings: Settings }) {
+  const { t, formatDateTime } = useI18n()
   const instrument = useLiveQuery(async () => (await db.instruments.get(instrumentId)) ?? null, [instrumentId])
   const sessions = useLiveQuery(async () => {
     const all = await listSessions(db, instrumentId)
@@ -30,18 +31,18 @@ export function SessionsPage({ instrumentId, settings }: { instrumentId: number;
           <a className="page__back" href={routeHref({ page: 'tune', instrumentId })}>
             {instrument.name}
           </a>
-          <h1 className="page__title">Sessions</h1>
-          <p className="page__subtitle">Earlier sessions can be looked at, but not changed.</p>
+          <h1 className="page__title">{t.sessions.title}</h1>
+          <p className="page__subtitle">{t.sessions.subtitle}</p>
         </div>
         <ModeSwitch mode={settings.displayMode} />
       </header>
 
       {sessions.length === 0 ? (
         <div className="empty">
-          <p className="empty__title">No sessions yet</p>
-          <p className="empty__text">A session starts with the first strike on this instrument.</p>
+          <p className="empty__title">{t.sessions.emptyTitle}</p>
+          <p className="empty__text">{t.sessions.emptyText}</p>
           <a className="button button--primary" href={routeHref({ page: 'tune', instrumentId })}>
-            Start tuning
+            {t.sessions.startTuning}
           </a>
         </div>
       ) : (
@@ -63,11 +64,11 @@ export function SessionsPage({ instrumentId, settings }: { instrumentId: number;
                   <MiniHandpan ding={scale.ding} fields={scale.fields} statuses={statuses} />
                   <span className="card__title">
                     {formatDateTime(session.startedAt)}
-                    {isCurrent && <span className="badge">Current</span>}
+                    {isCurrent && <span className="badge">{t.sessions.current}</span>}
                   </span>
                   <span className="card__meta">
-                    {measurements.length} {measurements.length === 1 ? 'strike' : 'strikes'} ·{' '}
-                    {measuredFieldCount(scale, measurements)} of {scale.fields.length + 1} fields measured
+                    {t.strikes(measurements.length)} ·{' '}
+                    {t.fieldsMeasured(measuredFieldCount(scale, measurements), scale.fields.length + 1)}
                   </span>
                 </a>
               </li>

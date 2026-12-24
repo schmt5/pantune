@@ -4,6 +4,7 @@ import { cents, PARTIAL_LABELS, shiftCents } from '../core/music'
 import type { SpectrumOverview, SpectrumWindow } from '../core/spectrum'
 import type { Status } from '../core/status'
 import type { Measurement } from '../data/db'
+import { useI18n } from '../i18n/context'
 import { formatCents } from './format'
 import { evaluateMeasurement, measurementTargets } from './measurements'
 
@@ -62,7 +63,7 @@ interface Zoom {
 
 const EMPTY_ZOOM: Zoom = { window: null, referenceCents: 0, peakCents: null, value: '', status: null }
 
-function zoomsOf(measurement: Measurement | null, mode: DisplayMode): Zoom[] {
+function zoomsOf(measurement: Measurement | null, mode: DisplayMode, notFound: string): Zoom[] {
   if (!measurement?.spectra) return PARTIAL_LABELS.map(() => EMPTY_ZOOM)
   const targets = measurementTargets(measurement)
   const { references, deviations, statuses } = evaluateMeasurement(measurement, mode)
@@ -73,7 +74,7 @@ function zoomsOf(measurement: Measurement | null, mode: DisplayMode): Zoom[] {
       window,
       referenceCents: cents(references[i], targets[i]),
       peakCents: partial ? cents(partial.frequency, targets[i]) : null,
-      value: deviation === null ? 'not found' : formatCents(deviation),
+      value: deviation === null ? notFound : formatCents(deviation),
       status: statuses[i],
     }
   })
@@ -183,7 +184,8 @@ interface SpectrumViewProps {
  * line it is compared against and the in-tune zone around that line.
  */
 export function SpectrumView({ measurement, mode, emptyText }: SpectrumViewProps) {
-  const zooms = zoomsOf(measurement, mode)
+  const { t } = useI18n()
+  const zooms = zoomsOf(measurement, mode, t.notFound)
   const empty = !measurement?.spectra
   const overview = measurement?.overview ?? null
 
@@ -219,8 +221,8 @@ export function SpectrumView({ measurement, mode, emptyText }: SpectrumViewProps
       {(empty || overview) && <Overview overview={overview} />}
       {empty && <p className="spectrum__empty">{emptyText}</p>}
       <figcaption className="spectrum__caption">
-        {(empty || overview) && 'Bottom: the whole tone. '}Zooms: ±{RANGE} cents around each target. Line:{' '}
-        {mode === 'harmonic' ? 'multiple of the measured F1 (F1: target)' : 'target'}. Green zone: in tune.
+        {(empty || overview) && `${t.spectrum.whole} `}
+        {t.spectrum.zooms(RANGE)} {t.spectrum.line[mode]} {t.spectrum.zone}
       </figcaption>
     </figure>
   )

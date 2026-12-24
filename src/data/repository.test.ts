@@ -5,11 +5,13 @@ import {
   createInstrument,
   deleteInstrument,
   deleteMeasurement,
+  isUnusedStarter,
   latestSession,
   listInstruments,
   listSessions,
   loadSettings,
   type NewMeasurement,
+  openStarterInstrument,
   recordMeasurement,
   saveSetting,
   sessionMeasurements,
@@ -148,18 +150,46 @@ describe('measurements', () => {
   })
 })
 
+describe('starter instrument', () => {
+  it('is a D Kurd in 440 Hz and is created only once', async () => {
+    const [first, second] = await Promise.all([openStarterInstrument(db, 5), openStarterInstrument(db, 6)])
+    expect(second).toBe(first)
+    expect(await db.instruments.toArray()).toEqual([
+      { id: first, name: 'Handpan', scaleId: 'd-kurd', referencePitch: 440, createdAt: 5, starter: true },
+    ])
+  })
+
+  it('counts as an instrument of the user once it was struck', async () => {
+    const id = await openStarterInstrument(db)
+    const instrument = (await db.instruments.get(id))!
+    expect(isUnusedStarter(instrument, await latestSession(db, id))).toBe(true)
+    await recordMeasurement(db, id, strike('D4', 1))
+    expect(isUnusedStarter(instrument, await latestSession(db, id))).toBe(false)
+    expect(await openStarterInstrument(db)).not.toBe(id)
+  })
+
+  it('is never mistaken for an instrument the user created', async () => {
+    const own = await kurd()
+    expect(isUnusedStarter((await db.instruments.get(own))!, undefined)).toBe(false)
+    expect(await openStarterInstrument(db)).not.toBe(own)
+  })
+})
+
 describe('settings', () => {
   it('have defaults and remember changes', async () => {
     expect(await loadSettings(db)).toEqual({
+      language: 'de',
       displayMode: 'target',
       developerMode: false,
       lastInstrumentId: null,
       installHintDismissed: false,
     })
+    await saveSetting(db, 'language', 'en')
     await saveSetting(db, 'displayMode', 'harmonic')
     await saveSetting(db, 'developerMode', true)
     await saveSetting(db, 'lastInstrumentId', 7)
     expect(await loadSettings(db)).toEqual({
+      language: 'en',
       displayMode: 'harmonic',
       developerMode: true,
       lastInstrumentId: 7,

@@ -22,8 +22,8 @@ export default defineConfig(({ mode }) => ({
       manifest: {
         name: 'Pantune',
         short_name: 'Pantune',
-        description: 'Handpan tuner: measures F1, F2 and F3 of every tone field.',
-        lang: 'en',
+        description: 'Stimmgerät für Handpans: misst F1, F2 und F3 jedes Tonfelds.',
+        lang: 'de',
         start_url: '/',
         scope: '/',
         display: 'standalone',

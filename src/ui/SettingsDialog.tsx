@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Settings } from '../data/db'
 import { updateSetting } from '../data/store'
+import { useI18n } from '../i18n/context'
 import { Dialog } from './Dialog'
 import { isIos, useInstall } from './install'
 
@@ -17,11 +18,12 @@ function usePersistentStorage(): boolean | null {
 }
 
 export function SettingsDialog({ settings, onClose }: { settings: Settings; onClose(): void }) {
+  const { t } = useI18n()
   const persisted = usePersistentStorage()
   const { installed, install } = useInstall()
 
   return (
-    <Dialog title="Settings" onClose={onClose}>
+    <Dialog title={t.settings.title} onClose={onClose}>
       <div className="form">
         <label className="switch">
           <input
@@ -30,32 +32,31 @@ export function SettingsDialog({ settings, onClose }: { settings: Settings; onCl
             onChange={(event) => void updateSetting('developerMode', event.target.checked)}
           />
           <span className="switch__text">
-            <span className="form__label">Developer mode</span>
-            <span className="form__hint">Shows frequencies in Hz, raw data and test strikes.</span>
+            <span className="form__label">{t.settings.developerMode}</span>
+            <span className="form__hint">{t.settings.developerModeHint}</span>
           </span>
         </label>
 
         <div className="form__field">
-          <span className="form__label">Storage</span>
+          <span className="form__label">{t.settings.storage}</span>
           <span className="form__hint">
-            Instruments and strikes are stored on this device only.{' '}
-            {persisted === true && 'The browser keeps them permanently.'}
-            {persisted === false &&
-              'The browser may delete them when space runs low, or on iPhone after a week without use. Installing Pantune on the home screen prevents that.'}
+            {t.settings.storageHint}{' '}
+            {persisted === true && t.settings.storageKept}
+            {persisted === false && t.settings.storageAtRisk}
           </span>
           {!installed && install && (
             <button type="button" className="button" onClick={install}>
-              Install Pantune
+              {t.install.install}
             </button>
           )}
           {!installed && !install && isIos() && (
-            <span className="form__hint">To install on iPhone or iPad: in Safari, tap Share, then “Add to Home Screen”.</span>
+            <span className="form__hint">{t.install.iosSettings}</span>
           )}
         </div>
       </div>
       <div className="dialog__actions">
         <button type="button" className="button button--primary" onClick={onClose}>
-          Done
+          {t.settings.done}
         </button>
       </div>
     </Dialog>

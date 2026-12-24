@@ -12,8 +12,9 @@ import type { ListenerEvent } from '../core/strikeListener'
 import { testStrike } from '../core/synth'
 import type { Measurement, MeasurementSource } from '../data/db'
 import { recordMeasurement } from '../data/repository'
-import { db } from '../data/store'
+import { db, requestPersistentStorage } from '../data/store'
 import { AnalysisClient } from '../worker/analysisClient'
+import { useWakeLock } from './useWakeLock'
 
 export type MicState =
   | { kind: 'off' }
@@ -60,9 +61,9 @@ function randomDeviations(): Triple<number> {
 }
 
 /**
- * Microphone, strike detection and analysis. Every start listens for one strike: once
- * its result is in, the microphone is off until it is started again. Strikes are measured
- * for the current target and stored in its instrument's latest session.
+ * Microphone, strike detection and analysis. A recording measures one strike after another
+ * until it is stopped. Strikes are measured for the current target and stored in its
+ * instrument's latest session.
  */
 export function useTuner() {
   const [mic, setMic] = useState<MicState>({ kind: 'off' })
@@ -74,6 +75,9 @@ export function useTuner() {
   const target = useRef<TuneTarget | null>(null)
   const expected = useRef<Triple<number> | undefined>(undefined)
   const outcomeCount = useRef(0)
+
+  // Nobody touches the phone while playing; a locked screen would end the recording.
+  useWakeLock(mic.kind === 'on')
 
   useEffect(() => {
     const client = new AnalysisClient((event) => handleEvent(event))
@@ -98,6 +102,13 @@ export function useTuner() {
     analysis.current?.setTargets(targetsOf(next))
   }, [])
 
+  /** Analyses a repeatable synthetic strike without storing it, for the example. Stable like `setTarget`. */
+  const analyseSynthetic = useCallback(
+    (targets: Triple<number>, deviations: Triple<number>, seed: number): Promise<StrikeAnalysis> =>
+      analysis.current?.simulate(targets, deviations, seed) ?? Promise.reject(new Error('The analysis is not running')),
+    [],
+  )
+
   function handleEvent(event: ListenerEvent) {
     // The worker may still report sound that was recorded before the microphone stopped.
     if (!session.current) return
@@ -105,7 +116,7 @@ export function useTuner() {
       setMeasuring(true)
       return
     }
-    void stop()
+    setMeasuring(false)
     void finish(event.targets, event.analysis, 'microphone', expected.current)
     expected.current = undefined
   }
@@ -134,6 +145,7 @@ export function useTuner() {
         source,
         ...(expectedCents && { expectedCents }),
       })
+      void requestPersistentStorage()
     }
     setOutcome({ id: ++outcomeCount.current, at, target: current, measurement })
   }
@@ -195,7 +207,7 @@ export function useTuner() {
     playSamples(context, samples, sampleRate)
   }
 
-  return { mic, start, stop, setTarget, measuring, outcome, simulate, playTestTone }
+  return { mic, start, stop, setTarget, measuring, outcome, simulate, playTestTone, analyseSynthetic }
 }
 
 export type Tuner = ReturnType<typeof useTuner>

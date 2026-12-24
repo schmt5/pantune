@@ -5,6 +5,7 @@ describe('router', () => {
   const routes: Route[] = [
     { page: 'start' },
     { page: 'instruments' },
+    { page: 'example' },
     { page: 'tune', instrumentId: 3 },
     { page: 'sessions', instrumentId: 3 },
     { page: 'session', instrumentId: 3, sessionId: 12 },

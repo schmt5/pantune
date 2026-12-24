@@ -45,6 +45,68 @@ describe('StrikeListener', () => {
     ;[2, -5, 9].forEach((expected, i) => expect(deviations[i]).toBeCloseTo(expected, 0))
   })
 
+  it('keeps listening after a result and measures the next strike', () => {
+    const first = synthesizeStrike({
+      partials: handpanTone(targets, { deviations: [10, 10, 10] }),
+      duration: 8.5,
+      preSilence: 0.5,
+      noiseLevel: 0.002,
+      attackNoise: ATTACK,
+      seed: 1,
+    })
+    const second = synthesizeStrike({
+      partials: handpanTone(targets, { deviations: [-4, -4, -4] }),
+      duration: 8.5,
+      preSilence: 5,
+      attackNoise: ATTACK,
+      seed: 2,
+    })
+    const events = listen(mix(first, second), targets)
+    expect(events.map((e) => e.type)).toEqual(['strike', 'result', 'strike', 'result'])
+    expect(resultDeviations(events[1])[0]).toBeCloseTo(10, 0)
+    // The first strike still rings faintly under the second.
+    expect(Math.abs((resultDeviations(events[3])[0] as number) - -4)).toBeLessThan(1.5)
+  })
+
+  it.each([
+    ['another field', handpanTone(partialTargets('A4'))],
+    ['a noise', []],
+  ])('does not take %s for a strike while the selected field still rings', (_, partials) => {
+    const strike = synthesizeStrike({
+      partials: handpanTone(targets, { decays: [4, 3, 2] }),
+      duration: 8.5,
+      preSilence: 0.5,
+      noiseLevel: 0.002,
+      attackNoise: ATTACK,
+      seed: 1,
+    })
+    const other = synthesizeStrike({ partials, duration: 8.5, preSilence: 5, attackNoise: ATTACK, seed: 2 })
+    const events = listen(mix(strike, other), targets)
+    expect(events.map((e) => e.type)).toEqual(['strike', 'result', 'strike', 'result'])
+    expect(events.map((e) => e.type === 'result' && e.analysis.matched)).toEqual([false, true, false, false])
+  })
+
+  it('still measures a strike when a noise follows while it rings', () => {
+    const strike = synthesizeStrike({
+      partials: handpanTone(targets, { deviations: [3, 3, 3] }),
+      duration: 5.5,
+      preSilence: 0.5,
+      noiseLevel: 0.002,
+      attackNoise: ATTACK,
+      seed: 1,
+    })
+    const noise = synthesizeStrike({
+      partials: [],
+      duration: 5.5,
+      preSilence: 1.5,
+      attackNoise: { amplitude: 2, decay: 0.05 },
+      seed: 2,
+    })
+    const events = listen(mix(strike, noise), targets)
+    expect(events.map((e) => e.type)).toEqual(['strike', 'strike', 'result'])
+    expect(resultDeviations(events[2])[0]).toBeCloseTo(3, 0)
+  })
+
   it('replaces a strike that is struck again while it is still being measured', () => {
     const first = synthesizeStrike({
       partials: handpanTone(targets, { deviations: [10, 10, 10] }),

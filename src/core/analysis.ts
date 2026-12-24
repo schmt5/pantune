@@ -24,7 +24,7 @@ export interface StrikeAnalysis {
   overview: SpectrumOverview | null
 }
 
-const NO_MATCH: StrikeAnalysis = { matched: false, partials: [null, null, null], spectra: null, overview: null }
+export const NO_MATCH: StrikeAnalysis = { matched: false, partials: [null, null, null], spectra: null, overview: null }
 
 /**
  * Analyses one strike. `samples` must start at the onset of the strike; the first
@@ -72,6 +72,12 @@ export function analyzeRecording(
   const onset = findOnset(samples, sampleRate, config.onset)
   if (onset === null) return { onset, analysis: NO_MATCH }
   return { onset, analysis: analyzeStrike(samples.subarray(onset), sampleRate, targets, config) }
+}
+
+/** Amplitude of a tone of exactly this frequency within a stretch of samples. */
+export function toneAmplitude(samples: ArrayLike<number>, frequency: number, sampleRate: number): number {
+  const windowed = hannWindowed(samples, 0, samples.length)
+  return (4 * dtftMagnitude(windowed, frequency, sampleRate)) / samples.length
 }
 
 function hannWindowed(samples: ArrayLike<number>, start: number, length: number): Float64Array {

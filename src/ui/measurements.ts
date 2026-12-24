@@ -3,7 +3,8 @@ import { type DisplayMode, type Evaluation, evaluate } from '../core/evaluate'
 import { mapTriple, PARTIAL_LABELS, partialTargets, type Triple } from '../core/music'
 import { type Scale, scaleNotes } from '../core/scales'
 import type { Measurement } from '../data/db'
-import { formatCents, formatTime } from './format'
+import type { I18n } from '../i18n/i18n'
+import { formatCents } from './format'
 
 export function measuredFrequencies(measurement: Measurement): Triple<number | null> {
   return mapTriple(measurement.partials, (partial) => partial?.frequency ?? null)
@@ -44,10 +45,15 @@ export function measuredFieldCount(scale: Scale, measurements: readonly Measurem
 }
 
 /** One strike in words, for screen readers. */
-export function strikeText(number: number, measurement: Measurement, mode: DisplayMode): string {
+export function strikeText(
+  number: number,
+  measurement: Measurement,
+  mode: DisplayMode,
+  { t, formatTime }: I18n,
+): string {
   const { deviations } = evaluateMeasurement(measurement, mode)
   const values = PARTIAL_LABELS.map(
-    (label, i) => `${label} ${deviations[i] === null ? 'not found' : formatCents(deviations[i])}`,
+    (label, i) => `${label} ${deviations[i] === null ? t.notFound : formatCents(deviations[i])}`,
   )
-  return `Strike ${number}, ${formatTime(measurement.timestamp)}: ${values.join(', ')}`
+  return t.history.strike(number, formatTime(measurement.timestamp), values.join(', '))
 }

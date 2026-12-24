@@ -1,8 +1,9 @@
 import { type FormEvent, useState } from 'react'
 import type { ReferencePitch } from '../core/music'
-import { SCALES } from '../core/scales'
+import { DEFAULT_SCALE, SCALES } from '../core/scales'
 import type { Instrument } from '../data/db'
 import type { NewInstrument } from '../data/repository'
+import { useI18n } from '../i18n/context'
 import { Dialog } from './Dialog'
 import { formatNote } from './format'
 
@@ -16,8 +17,9 @@ interface InstrumentDialogProps {
 const REFERENCES: readonly ReferencePitch[] = [440, 432]
 
 export function InstrumentDialog({ instrument, onSave, onClose }: InstrumentDialogProps) {
+  const { t } = useI18n()
   const [name, setName] = useState(instrument?.name ?? '')
-  const [scaleId, setScaleId] = useState(instrument?.scaleId ?? SCALES[0].id)
+  const [scaleId, setScaleId] = useState(instrument?.scaleId ?? DEFAULT_SCALE.id)
   const [referencePitch, setReferencePitch] = useState<ReferencePitch>(instrument?.referencePitch ?? 440)
 
   function submit(event: FormEvent) {
@@ -27,15 +29,15 @@ export function InstrumentDialog({ instrument, onSave, onClose }: InstrumentDial
   }
 
   return (
-    <Dialog title={instrument ? 'Edit instrument' : 'New instrument'} onClose={onClose}>
+    <Dialog title={instrument ? t.instrumentForm.editTitle : t.instrumentForm.newTitle} onClose={onClose}>
       <form className="form" onSubmit={submit}>
         <label className="form__field">
-          <span className="form__label">Name</span>
+          <span className="form__label">{t.instrumentForm.name}</span>
           <input
             className="input"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. customer or serial number"
+            placeholder={t.instrumentForm.namePlaceholder}
             required
             autoFocus
             maxLength={80}
@@ -43,7 +45,7 @@ export function InstrumentDialog({ instrument, onSave, onClose }: InstrumentDial
         </label>
 
         <label className="form__field">
-          <span className="form__label">Scale</span>
+          <span className="form__label">{t.instrumentForm.scale}</span>
           <select
             className="input"
             value={scaleId}
@@ -56,11 +58,11 @@ export function InstrumentDialog({ instrument, onSave, onClose }: InstrumentDial
               </option>
             ))}
           </select>
-          {instrument && <span className="form__hint">The scale cannot be changed after creating the instrument.</span>}
+          {instrument && <span className="form__hint">{t.instrumentForm.scaleFixed}</span>}
         </label>
 
         <fieldset className="form__field">
-          <legend className="form__label">Reference pitch</legend>
+          <legend className="form__label">{t.instrumentForm.referencePitch}</legend>
           <div className="segmented">
             {REFERENCES.map((reference) => (
               <label key={reference} className="segmented__option">
@@ -75,16 +77,16 @@ export function InstrumentDialog({ instrument, onSave, onClose }: InstrumentDial
             ))}
           </div>
           {instrument && instrument.referencePitch !== referencePitch && (
-            <span className="form__hint">Earlier strikes keep the reference they were measured with.</span>
+            <span className="form__hint">{t.instrumentForm.referenceChanged}</span>
           )}
         </fieldset>
 
         <div className="dialog__actions">
           <button type="button" className="button" onClick={onClose}>
-            Cancel
+            {t.cancel}
           </button>
           <button type="submit" className="button button--primary" disabled={!name.trim()}>
-            {instrument ? 'Save' : 'Create instrument'}
+            {instrument ? t.instrumentForm.save : t.instrumentForm.create}
           </button>
         </div>
       </form>

@@ -1,11 +1,13 @@
 import type { DisplayMode } from '../core/evaluate'
 import { PARTIAL_LABELS } from '../core/music'
 import type { Measurement } from '../data/db'
+import { useI18n } from '../i18n/context'
 import { formatCents } from './format'
 import { evaluateMeasurement, measurementTargets } from './measurements'
 
 /** Developer mode: the raw numbers behind a result. */
 export function DeveloperDetails({ measurement, mode }: { measurement: Measurement; mode: DisplayMode }) {
+  const { t } = useI18n()
   const targets = measurementTargets(measurement)
   const { references, deviations } = evaluateMeasurement(measurement, mode)
   const expected = measurement.expectedCents
@@ -15,14 +17,14 @@ export function DeveloperDetails({ measurement, mode }: { measurement: Measureme
         <table className="dev-table">
           <thead>
             <tr>
-              <th>Partial</th>
-              <th>Target Hz</th>
-              {mode === 'harmonic' && <th>Reference Hz</th>}
-              <th>Measured Hz</th>
-              <th>Cents</th>
-              {expected && <th>Expected</th>}
-              <th>SNR dB</th>
-              <th>Level dBFS</th>
+              <th>{t.developer.partial}</th>
+              <th>{t.developer.targetHz}</th>
+              {mode === 'harmonic' && <th>{t.developer.referenceHz}</th>}
+              <th>{t.developer.measuredHz}</th>
+              <th>{t.developer.cents}</th>
+              {expected && <th>{t.developer.expected}</th>}
+              <th>{t.developer.snr}</th>
+              <th>{t.developer.level}</th>
             </tr>
           </thead>
           <tbody>
@@ -46,8 +48,8 @@ export function DeveloperDetails({ measurement, mode }: { measurement: Measureme
         </table>
       </div>
       <p className="dev__info">
-        Source: {measurement.source} · reference {measurement.referencePitch} Hz
-        {expected && ' · Expected: deviations the test strike was built with (Target mode)'}
+        {t.developer.source}: {t.developer.sources[measurement.source]} · {t.developer.reference} {measurement.referencePitch} Hz
+        {expected && ` · ${t.developer.expectedHint}`}
       </p>
     </div>
   )

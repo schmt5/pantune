@@ -53,6 +53,8 @@ export interface AnalysisConfig {
   minSnrDb: number
   /** F1 may be at most this much weaker than the strongest peak in the spectrum. */
   maxF1BelowStrongestDb: number
+  /** Seconds of sound before and after a strike in which the level of F1 is compared. */
+  riseWindow: number
   /** Spectrum slices kept for the diagram, around each partial's target. */
   spectrum: SpectrumWindowConfig
   /** Spectrum of the whole tone kept for the diagram. */
@@ -69,6 +71,7 @@ export const ANALYSIS_CONFIG: AnalysisConfig = {
   noiseBandCents: 300,
   minSnrDb: 20,
   maxF1BelowStrongestDb: 30,
+  riseWindow: 0.25,
   spectrum: { rangeCents: 60, stepCents: 0.5, floorDb: -60 },
   // Half an F1 of room on both sides puts F1, F2 and F3 in the middle of three equal thirds.
   overview: { fromRatio: 0.5, toRatio: 3.5, stepRatio: 0.0025, floorDb: -60 },

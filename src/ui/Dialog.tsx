@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef } from 'react'
+import { useI18n } from '../i18n/context'
 
 interface DialogProps {
   title: string
@@ -46,12 +47,13 @@ interface ConfirmDialogProps {
 }
 
 export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel }: ConfirmDialogProps) {
+  const { t } = useI18n()
   return (
     <Dialog title={title} onClose={onCancel}>
       <div className="dialog__message">{message}</div>
       <div className="dialog__actions">
         <button type="button" className="button" onClick={onCancel} autoFocus>
-          Cancel
+          {t.cancel}
         </button>
         <button type="button" className="button button--danger" onClick={onConfirm}>
           {confirmLabel}

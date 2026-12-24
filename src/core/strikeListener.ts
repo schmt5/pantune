@@ -1,4 +1,4 @@
-import { analyzeStrike, type StrikeAnalysis } from './analysis'
+import { analyzeStrike, NO_MATCH, type StrikeAnalysis, toneAmplitude } from './analysis'
 import { ANALYSIS_CONFIG, type AnalysisConfig } from './config'
 import type { Triple } from './music'
 import { levelDb, OnsetDetector } from './onset'
@@ -13,6 +13,9 @@ export type ListenerEvent =
  * Independent of the browser, so it can be tested with synthetic input.
  *
  * A new strike while one is still being captured replaces it: the tuner struck again.
+ *
+ * A field rings for seconds after its result. Any other sound in that time would find the
+ * field's tone as well, so a strike only matches if it made the tone louder.
  */
 export class StrikeListener {
   private readonly sampleRate: number
@@ -24,6 +27,10 @@ export class StrikeListener {
   private targets: Triple<number> | null = null
   private capture: Float32Array | null = null
   private captureFill = 0
+  /** The latest sound, without the current frame. */
+  private readonly recent: Float32Array
+  /** The sound just before the captured strike. */
+  private beforeStrike: Float32Array | null = null
 
   constructor(
     sampleRate: number,
@@ -35,6 +42,10 @@ export class StrikeListener {
     this.onEvent = onEvent
     this.detector = new OnsetDetector(config.onset)
     this.frame = new Float32Array(Math.max(1, Math.round(config.onset.frameDuration * sampleRate)))
+    // A strike is noticed up to `lookbackFrames` late; those frames may already contain it.
+    this.recent = new Float32Array(
+      Math.round(config.riseWindow * sampleRate) + config.onset.lookbackFrames * this.frame.length,
+    )
   }
 
   /** The partial targets of the selected field; null ignores all strikes. */
@@ -52,6 +63,8 @@ export class StrikeListener {
       offset += count
       if (this.frameFill === this.frame.length) {
         this.handleFrame()
+        this.recent.copyWithin(0, this.frame.length)
+        this.recent.set(this.frame, this.recent.length - this.frame.length)
         this.frameFill = 0
       }
     }
@@ -60,6 +73,10 @@ export class StrikeListener {
   private handleFrame(): void {
     const isOnset = this.detector.push(levelDb(this.frame))
     if (isOnset && this.targets) {
+      // While a strike is being captured, the time before it is what counts.
+      if (!this.capture) {
+        this.beforeStrike = this.recent.slice(0, Math.round(this.config.riseWindow * this.sampleRate))
+      }
       const length = Math.round(
         (this.config.settleTime + this.config.analysisDuration) * this.sampleRate,
       )
@@ -76,7 +93,19 @@ export class StrikeListener {
 
     const targets = this.targets
     const analysis = analyzeStrike(this.capture, this.sampleRate, targets, this.config)
+    const matched = this.isLouderThanBefore(this.capture, analysis)
     this.capture = null
-    this.onEvent({ type: 'result', targets, analysis })
+    this.onEvent({ type: 'result', targets, analysis: matched ? analysis : NO_MATCH })
+  }
+
+  /** Whether F1 rings louder after the strike than it did before. */
+  private isLouderThanBefore(capture: Float32Array, { partials: [f1] }: StrikeAnalysis): boolean {
+    if (!f1 || !this.beforeStrike) return false
+    const start = Math.round(this.config.settleTime * this.sampleRate)
+    const after = capture.subarray(start, start + this.beforeStrike.length)
+    return (
+      toneAmplitude(after, f1.frequency, this.sampleRate) >
+      toneAmplitude(this.beforeStrike, f1.frequency, this.sampleRate)
+    )
   }
 }

@@ -2,9 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { findScale } from '../core/scales'
 import type { Settings } from '../data/db'
-import { latestSession, sessionMeasurements, startSession } from '../data/repository'
+import { isUnusedStarter, latestSession, sessionMeasurements, startSession } from '../data/repository'
 import { db, updateSetting } from '../data/store'
-import { formatSessionName } from './format'
+import { useI18n } from '../i18n/context'
+import { Intro } from './Intro'
 import { ListenBar } from './ListenBar'
 import { measuredFieldCount } from './measurements'
 import { NotFound } from './NotFound'
@@ -20,6 +21,7 @@ interface TuningPageProps {
 
 /** Live tuning of one instrument; strikes go to its latest session. */
 export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
+  const { t, formatSessionName } = useI18n()
   const instrument = useLiveQuery(async () => (await db.instruments.get(instrumentId)) ?? null, [instrumentId])
   const session = useLiveQuery(async () => (await latestSession(db, instrumentId)) ?? null, [instrumentId])
   const measurements = useLiveQuery(
@@ -47,6 +49,7 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
   if (!instrument || !scale) return <NotFound />
 
   const { mic, measuring, outcome } = tuner
+  const showIntro = isUnusedStarter(instrument, session) && selectedField === null
   const latestOfField = measurements.filter((m) => m.field === selectedField).at(-1)
   const fieldOutcome =
     outcome?.target.instrumentId === instrumentId && outcome.target.field === selectedField ? outcome : null
@@ -64,6 +67,8 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
 
   return (
     <div className="page page--board page--tuning page--with-bar">
+      {/* The intro shows the same heading. */}
+      {!showIntro && <h1 className="visually-hidden">{t.intro.title}</h1>}
       <SessionBoard
         scale={scale}
         measurements={measurements}
@@ -74,10 +79,11 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
         strikeKey={outcome?.id ?? 0}
         measuring={measuring}
         noMatch={noMatch}
+        intro={showIntro ? <Intro /> : undefined}
         placeholder={
           <div className="board__placeholder">
-            <p className="board__placeholder-title">Select a tone field</p>
-            <p className="board__empty">Tap the field you want to tune, start listening, then strike it and let it ring.</p>
+            <p className="board__placeholder-title">{t.selectField}</p>
+            <p className="board__empty">{showIntro ? t.intro.values : t.tuning.pickField}</p>
           </div>
         }
         controls={
@@ -85,18 +91,17 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
             mic={mic}
             field={selectedField}
             measuring={measuring}
-            again={fieldOutcome !== null}
             onStart={tuner.start}
             onStop={tuner.stop}
           />
         }
       >
         {settings.developerMode && (
-          <section className="dev" aria-label="Developer">
-            <h3 className="dev__title">Developer</h3>
+          <section className="dev" aria-label={t.developer.title}>
+            <h3 className="dev__title">{t.developer.title}</h3>
             <div className="dev__actions">
               <button type="button" className="button" onClick={tuner.simulate} disabled={!selectedField || measuring}>
-                Simulate strike
+                {t.developer.simulate}
               </button>
               <button
                 type="button"
@@ -104,36 +109,37 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
                 onClick={tuner.playTestTone}
                 disabled={!selectedField || mic.kind !== 'on'}
               >
-                Play test tone
+                {t.developer.playTone}
               </button>
             </div>
             {mic.kind === 'on' && (
               <p className="dev__info">
-                {mic.sampleRate} Hz · echo cancellation {String(mic.settings.echoCancellation)} · noise suppression{' '}
-                {String(mic.settings.noiseSuppression)} · auto gain {String(mic.settings.autoGainControl)}
+                {mic.sampleRate} Hz · {t.developer.echoCancellation} {String(mic.settings.echoCancellation)} ·{' '}
+                {t.developer.noiseSuppression} {String(mic.settings.noiseSuppression)} · {t.developer.autoGain}{' '}
+                {String(mic.settings.autoGainControl)}
               </p>
             )}
           </section>
         )}
       </SessionBoard>
 
-      <section className="session-bar" aria-label="Session">
+      <section className="session-bar" aria-label={t.tuning.session}>
         <div className="session-bar__text">
-          <p className="session-bar__name">{session ? formatSessionName(session.startedAt) : 'No session yet'}</p>
+          <p className="session-bar__name">{session ? formatSessionName(session.startedAt) : t.tuning.noSession}</p>
           <p className="session-bar__state">
             {session
-              ? `${measuredFieldCount(scale, measurements)} of ${scale.fields.length + 1} fields measured · strikes are saved here`
-              : 'It starts with your first strike, and all strikes are saved in it.'}
+              ? `${t.fieldsMeasured(measuredFieldCount(scale, measurements), scale.fields.length + 1)} · ${t.tuning.savedHere}`
+              : t.tuning.startsWithStrike}
           </p>
         </div>
         {session && (
           <div className="session-bar__actions">
             <a className="link-button" href={routeHref({ page: 'sessions', instrumentId })}>
-              Past sessions
+              {t.tuning.pastSessions}
             </a>
             {measurements.length > 0 && (
               <button type="button" className="button" onClick={newSession} disabled={startingSession}>
-                Start new session
+                {t.tuning.newSession}
               </button>
             )}
           </div>

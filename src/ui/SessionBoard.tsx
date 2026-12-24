@@ -4,9 +4,10 @@ import type { DisplayMode } from '../core/evaluate'
 import type { Scale } from '../core/scales'
 import type { Status } from '../core/status'
 import type { Measurement } from '../data/db'
+import { useI18n } from '../i18n/context'
 import { DeveloperDetails } from './DeveloperDetails'
 import { FieldHistory } from './FieldHistory'
-import { fieldStatusLabel, formatNote, MODE_DESCRIPTIONS } from './format'
+import { formatNote } from './format'
 import { HandpanDiagram } from './HandpanDiagram'
 import { evaluateMeasurement, latestByField, strikeText } from './measurements'
 import { ModeSwitch } from './ModeSwitch'
@@ -26,6 +27,8 @@ interface SessionBoardProps {
   measuring?: boolean
   /** Live tuning: the last strike on the selected field matched no tone and is newer than its measurements. */
   noMatch?: boolean
+  /** Shown in place of the empty chart. */
+  intro?: ReactNode
   /** Shown instead of a result while no field is selected. */
   placeholder: ReactNode
   /** Controls under the instrument, e.g. the microphone. */
@@ -49,10 +52,13 @@ export function SessionBoard({
   strikeKey = 0,
   measuring = false,
   noMatch = false,
+  intro,
   placeholder,
   controls,
   children,
 }: SessionBoardProps) {
+  const i18n = useI18n()
+  const { t } = i18n
   const [picked, setPicked] = useState<{ id: number; strikeKey: number } | null>(null)
 
   const statuses = new Map<string, Status | null>()
@@ -73,16 +79,17 @@ export function SessionBoard({
 
   return (
     <div className="board">
-      <div className="board__chart">
+      <div className={`board__chart${intro ? ' board__chart--intro' : ''}`}>
+        {intro}
         <SpectrumView
           measurement={shown ?? null}
           mode={mode}
           emptyText={
             selectedField === null
-              ? 'Select a tone field to see its spectrum.'
+              ? t.board.selectForSpectrum
               : measuring
-                ? 'Measuring…'
-                : 'No spectrum to show yet.'
+                ? t.measuring
+                : t.board.noSpectrum
           }
         />
       </div>
@@ -108,8 +115,8 @@ export function SessionBoard({
             <header className="board__field">
               <h2 className="board__note">{formatNote(selectedField)}</h2>
               {selectedField === scale.ding && <span className="board__badge">Ding</span>}
-              {shownStatus && <span className={`chip chip--${shownStatus}`}>{fieldStatusLabel(shownStatus)}</span>}
-              {measuring && shown && <span className="chip chip--measuring">Measuring…</span>}
+              {shownStatus && <span className={`chip chip--${shownStatus}`}>{t.statusLabel[shownStatus]}</span>}
+              {measuring && shown && <span className="chip chip--measuring">{t.measuring}</span>}
             </header>
 
             {!measuring && noMatch && !pickedMeasurement && <NoMatchView field={formatNote(selectedField)} />}
@@ -125,17 +132,17 @@ export function SessionBoard({
               />
             )}
             {!measuring && !noMatch && !shown && (
-              <p className="board__empty">No strikes on {formatNote(selectedField)} in this session yet.</p>
+              <p className="board__empty">{t.board.noStrikes(formatNote(selectedField))}</p>
             )}
             {shown && developerMode && <DeveloperDetails measurement={shown} mode={mode} />}
           </>
         )}
         <p className="visually-hidden" aria-live="polite">
-          {shown && !measuring && strikeText(fieldMeasurements.indexOf(shown) + 1, shown, mode)}
+          {shown && !measuring && strikeText(fieldMeasurements.indexOf(shown) + 1, shown, mode, i18n)}
         </p>
         <footer className="board__mode">
           <ModeSwitch mode={mode} />
-          <p className="hint">{MODE_DESCRIPTIONS[mode]}</p>
+          <p className="hint">{t.mode.descriptions[mode]}</p>
         </footer>
       </div>
 
@@ -145,20 +152,22 @@ export function SessionBoard({
 }
 
 function NoMatchView({ field }: { field: string }) {
+  const { t } = useI18n()
   return (
     <div className="no-match" role="status">
-      <p className="no-match__title">No matching tone detected.</p>
-      <p className="hint">Make sure you struck {field} and let it ring.</p>
+      <p className="no-match__title">{t.board.noMatch}</p>
+      <p className="hint">{t.board.noMatchHint(field)}</p>
     </div>
   )
 }
 
 /** Shown while the first strike on a field rings: fills up over the time the analysis needs. */
 function MeasuringView() {
+  const { t } = useI18n()
   const seconds = ANALYSIS_CONFIG.settleTime + ANALYSIS_CONFIG.analysisDuration
   return (
     <div className="measuring" role="status">
-      <p className="measuring__text">Measuring… let it ring.</p>
+      <p className="measuring__text">{t.board.letItRing}</p>
       <div className="measuring__track">
         <div className="measuring__bar" style={{ animationDuration: `${seconds}s` }} />
       </div>
@@ -167,12 +176,13 @@ function MeasuringView() {
 }
 
 function Legend() {
+  const { t } = useI18n()
   return (
-    <ul className="legend" aria-label="Colours">
-      <li className="legend__item legend__item--good">In tune</li>
-      <li className="legend__item legend__item--slight">Slightly off</li>
-      <li className="legend__item legend__item--bad">Off</li>
-      <li className="legend__item legend__item--none">Not measured</li>
+    <ul className="legend" aria-label={t.colours}>
+      <li className="legend__item legend__item--good">{t.statusLabel.good}</li>
+      <li className="legend__item legend__item--slight">{t.statusLabel.slight}</li>
+      <li className="legend__item legend__item--bad">{t.statusLabel.bad}</li>
+      <li className="legend__item legend__item--none">{t.notMeasuredLabel}</li>
     </ul>
   )
 }

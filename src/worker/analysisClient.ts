@@ -39,9 +39,13 @@ export class AnalysisClient {
     this.worker.postMessage({ type: 'samples', samples } satisfies WorkerRequest, [samples.buffer])
   }
 
-  simulate(targets: Triple<number>, deviations: Triple<number>): Promise<StrikeAnalysis> {
+  /** Analyses a synthetic strike; the same seed gives the same strike. */
+  simulate(
+    targets: Triple<number>,
+    deviations: Triple<number>,
+    seed = Math.floor(Math.random() * 2 ** 32),
+  ): Promise<StrikeAnalysis> {
     const id = this.nextId++
-    const seed = Math.floor(Math.random() * 2 ** 32)
     return new Promise((resolve) => {
       this.pending.set(id, resolve)
       this.send({ type: 'simulate', id, targets, deviations, seed })

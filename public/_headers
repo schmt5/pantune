@@ -1,0 +1,3 @@
+# `no-transform` stops Cloudflare from adding its own analytics script: index.html already has one.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

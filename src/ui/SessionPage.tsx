@@ -4,7 +4,8 @@ import { findScale } from '../core/scales'
 import type { Settings } from '../data/db'
 import { sessionMeasurements } from '../data/repository'
 import { db } from '../data/store'
-import { formatDateTime, formatNote } from './format'
+import { useI18n } from '../i18n/context'
+import { formatNote } from './format'
 import { measuredFieldCount } from './measurements'
 import { NotFound } from './NotFound'
 import { routeHref } from './router'
@@ -18,6 +19,7 @@ interface SessionPageProps {
 
 /** A past session, read-only. */
 export function SessionPage({ instrumentId, sessionId, settings }: SessionPageProps) {
+  const { t, formatDateTime } = useI18n()
   const data = useLiveQuery(async () => {
     const [instrument, session] = await Promise.all([db.instruments.get(instrumentId), db.sessions.get(sessionId)])
     if (!instrument || !session || session.instrumentId !== instrumentId) return null
@@ -35,13 +37,13 @@ export function SessionPage({ instrumentId, sessionId, settings }: SessionPagePr
       <header className="page__header">
         <div className="page__heading">
           <a className="page__back" href={routeHref({ page: 'sessions', instrumentId })}>
-            {instrument.name} sessions
+            {t.sessions.backTo(instrument.name)}
           </a>
           <h1 className="page__title">{formatDateTime(session.startedAt)}</h1>
           <p className="page__subtitle">
-            {formatNote(scale.name)} · {measurements.length} {measurements.length === 1 ? 'strike' : 'strikes'} ·{' '}
-            {measuredFieldCount(scale, measurements)} of {scale.fields.length + 1} fields measured
-            <span className="badge">Read only</span>
+            {formatNote(scale.name)} · {t.strikes(measurements.length)} ·{' '}
+            {t.fieldsMeasured(measuredFieldCount(scale, measurements), scale.fields.length + 1)}
+            <span className="badge">{t.sessions.readOnly}</span>
           </p>
         </div>
       </header>
@@ -55,8 +57,8 @@ export function SessionPage({ instrumentId, sessionId, settings }: SessionPagePr
         onSelectField={setSelectedField}
         placeholder={
           <div className="board__placeholder">
-            <p className="board__placeholder-title">Select a tone field</p>
-            <p className="board__empty">Tap a field to see its strikes in this session.</p>
+            <p className="board__placeholder-title">{t.selectField}</p>
+            <p className="board__empty">{t.sessions.pickField}</p>
           </div>
         }
       />

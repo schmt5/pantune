@@ -3,8 +3,9 @@ import { STATUS_THRESHOLDS } from '../core/config'
 import type { DisplayMode, Evaluation } from '../core/evaluate'
 import { PARTIAL_LABELS } from '../core/music'
 import type { Measurement } from '../data/db'
+import { useI18n } from '../i18n/context'
 import { ChangeText } from './ChangeText'
-import { formatCents, formatNote, formatTime } from './format'
+import { formatCents, formatNote } from './format'
 import { evaluateMeasurement, strikeChanges, strikeText } from './measurements'
 
 /** Room for this many strikes from the start, so that the first ones do not stretch over the full width. */
@@ -30,6 +31,8 @@ interface FieldHistoryProps {
  * be read from top to bottom. The numbers on the left belong to the picked strike.
  */
 export function FieldHistory({ field, measurements, mode, shown, onShow, onShowLatest }: FieldHistoryProps) {
+  const i18n = useI18n()
+  const { t } = i18n
   const scroller = useRef<HTMLDivElement>(null)
   const count = measurements.length
   const slots = Math.max(count, MIN_SLOTS)
@@ -60,21 +63,18 @@ export function FieldHistory({ field, measurements, mode, shown, onShow, onShowL
   }, [field, shownIndex, count])
 
   return (
-    <section className="history" aria-label={`Strikes on ${formatNote(field)} in this session`}>
+    <section className="history" aria-label={t.history.label(formatNote(field))}>
       <p className="history__shown">
         <span>
-          <strong>
-            Strike {shownIndex + 1} of {count}
-          </strong>{' '}
-          · {formatTime(shown.timestamp)}
+          <strong>{t.history.shown(shownIndex + 1, count)}</strong> · {i18n.formatTime(shown.timestamp)}
         </span>
         {shownIndex < count - 1 && (
           <button type="button" className="link-button" onClick={onShowLatest}>
-            Show latest
+            {t.history.showLatest}
           </button>
         )}
         <span className="history__key">
-          {count === 1 ? 'The curves start with the second strike.' : 'Up is sharp, down is flat, green zone: in tune.'}
+          {count === 1 ? t.history.onlyOne : t.history.key}
         </span>
       </p>
 
@@ -115,7 +115,7 @@ export function FieldHistory({ field, measurements, mode, shown, onShow, onShowL
                     type="button"
                     className={`history__strike${i === shownIndex ? ' is-shown' : ''}`}
                     aria-pressed={i === shownIndex}
-                    aria-label={strikeText(i + 1, measurement, mode)}
+                    aria-label={strikeText(i + 1, measurement, mode, i18n)}
                     onClick={() => onShow(measurement.id)}
                   >
                     {i + 1}

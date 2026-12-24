@@ -35,6 +35,9 @@ export const SCALES: readonly Scale[] = [
   },
 ]
 
+/** The most common scale, preselected for new instruments. */
+export const DEFAULT_SCALE = SCALES[0]
+
 /** All notes of a scale, ding first. */
 export function scaleNotes(scale: Scale): string[] {
   return [scale.ding, ...scale.fields]

@@ -5,6 +5,8 @@ export type Route =
   /** No page asked for: the app opens the last instrument, or the list. */
   | { page: 'start' }
   | { page: 'instruments' }
+  /** A made-up session, for visitors. */
+  | { page: 'example' }
   | { page: 'tune'; instrumentId: number }
   | { page: 'sessions'; instrumentId: number }
   | { page: 'session'; instrumentId: number; sessionId: number }
@@ -17,6 +19,7 @@ function id(value: string | undefined): number | null {
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
   if (parts.length === 0) return { page: 'start' }
+  if (parts[0] === 'example' && parts.length === 1) return { page: 'example' }
   if (parts[0] !== 'instruments') return { page: 'instruments' }
 
   const instrumentId = id(parts[1])
@@ -35,6 +38,8 @@ export function routeHref(route: Route): string {
       return '#/'
     case 'instruments':
       return '#/instruments'
+    case 'example':
+      return '#/example'
     case 'tune':
       return `#/instruments/${route.instrumentId}`
     case 'sessions':

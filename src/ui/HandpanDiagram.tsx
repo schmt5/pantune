@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react'
 import type { Status } from '../core/status'
-import { fieldStatusText, formatNote } from './format'
+import { useI18n } from '../i18n/context'
+import { formatNote } from './format'
 import { DING_RADIUS, layoutFields, SHELL_RADIUS } from './handpanLayout'
 
 interface HandpanDiagramProps {
@@ -30,6 +31,7 @@ interface FieldProps {
 }
 
 function Field({ note, x, y, angle, rx, ry, status, selected, measuring, isDing, onSelect }: FieldProps) {
+  const { t } = useI18n()
   const className = [
     'handpan__field',
     `handpan__field--${status ?? 'none'}`,
@@ -52,7 +54,7 @@ function Field({ note, x, y, angle, rx, ry, status, selected, measuring, isDing,
       role="button"
       tabIndex={0}
       aria-pressed={selected}
-      aria-label={`${isDing ? 'Ding ' : ''}${formatNote(note)}, ${fieldStatusText(status)}`}
+      aria-label={`${isDing ? 'Ding ' : ''}${formatNote(note)}, ${status ? t.statusText[status] : t.notMeasured}`}
       onClick={() => onSelect(note)}
       onKeyDown={onKeyDown}
     >
@@ -72,13 +74,14 @@ function Field({ note, x, y, angle, rx, ry, status, selected, measuring, isDing,
 
 /** Top view of the instrument: the ding in the middle, the tone fields around it. */
 export function HandpanDiagram({ ding, fields, statuses, selected, measuring = false, onSelect }: HandpanDiagramProps) {
+  const { t } = useI18n()
   const extent = SHELL_RADIUS + 8
   return (
     <svg
       className="handpan"
       viewBox={`${-extent} ${-extent} ${2 * extent} ${2 * extent}`}
       role="group"
-      aria-label="Tone fields"
+      aria-label={t.toneFields}
     >
       <defs>
         <radialGradient id="handpan-shell" cx="45%" cy="40%" r="65%">

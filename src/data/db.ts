@@ -3,6 +3,7 @@ import type { PartialMeasurement } from '../core/analysis'
 import type { DisplayMode } from '../core/evaluate'
 import type { ReferencePitch, Triple } from '../core/music'
 import type { SpectrumOverview, SpectrumWindow } from '../core/spectrum'
+import { DEFAULT_LANGUAGE, type Language } from '../i18n/i18n'
 
 export interface Instrument {
   id: number
@@ -11,6 +12,8 @@ export interface Instrument {
   scaleId: string
   referencePitch: ReferencePitch
   createdAt: number
+  /** Provided by the app, so that visitors can start right away; not created by the user. */
+  starter?: boolean
 }
 
 /** One tuning appointment on one instrument. */
@@ -45,6 +48,7 @@ export interface Measurement {
 }
 
 export interface Settings {
+  language: Language
   displayMode: DisplayMode
   developerMode: boolean
   lastInstrumentId: number | null
@@ -53,6 +57,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  language: DEFAULT_LANGUAGE,
   displayMode: 'target',
   developerMode: false,
   lastInstrumentId: null,
