@@ -5,6 +5,8 @@ import { handpanTone, synthesizeStrike } from './synth'
 
 const SAMPLE_RATE = 48000
 const ATTACK = { amplitude: 0.6, decay: 0.03 }
+/** Fades fast enough that a strike shortly after stands out from the ringing tone. */
+const SHORT_DECAYS: Triple<number> = [0.8, 0.6, 0.5]
 
 /** Feeds samples in chunks of the size a microphone worklet delivers. */
 function listen(samples: Float32Array, targets: Triple<number> | null, chunkSize = 1024) {
@@ -107,9 +109,25 @@ describe('StrikeListener', () => {
     expect(resultDeviations(events[2])[0]).toBeCloseTo(3, 0)
   })
 
-  it('replaces a strike that is struck again while it is still being measured', () => {
+  it('measures every strike when they follow each other before the analysis is complete', () => {
+    const strikes = [0, 1, 2, 3, 4].map((i) =>
+      synthesizeStrike({
+        partials: handpanTone(targets, { deviations: [4, 4, 4], decays: SHORT_DECAYS }),
+        duration: 11,
+        preSilence: 0.5 + i * 1.5,
+        noiseLevel: i === 0 ? 0.002 : 0,
+        attackNoise: ATTACK,
+        seed: i + 1,
+      }),
+    )
+    const results = listen(mix(...strikes), targets).filter((e) => e.type === 'result')
+    expect(results).toHaveLength(5)
+    for (const result of results) expect(Math.abs((resultDeviations(result)[0] as number) - 4)).toBeLessThan(1)
+  })
+
+  it('replaces a strike that is struck again before it has rung long enough', () => {
     const first = synthesizeStrike({
-      partials: handpanTone(targets, { deviations: [10, 10, 10] }),
+      partials: handpanTone(targets, { deviations: [10, 10, 10], decays: SHORT_DECAYS }),
       duration: 5.5,
       preSilence: 0.5,
       noiseLevel: 0.002,
@@ -119,7 +137,7 @@ describe('StrikeListener', () => {
     const second = synthesizeStrike({
       partials: handpanTone(targets, { deviations: [-4, -4, -4] }),
       duration: 5.5,
-      preSilence: 2,
+      preSilence: 1.3,
       attackNoise: ATTACK,
       seed: 2,
     })
@@ -127,6 +145,7 @@ describe('StrikeListener', () => {
     // so the result is not exact, but it must clearly be the second strike's.
     const events = listen(mix(first, second), targets)
     expect(events.map((e) => e.type)).toEqual(['strike', 'strike', 'result'])
+    expect(events.map((e) => e.type === 'strike' && e.interrupted)).toEqual([false, true, false])
     const [f1] = resultDeviations(events[2])
     expect(Math.abs((f1 as number) - -4)).toBeLessThan(1.5)
   })

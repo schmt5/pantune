@@ -68,6 +68,8 @@ function randomDeviations(): Triple<number> {
 export function useTuner() {
   const [mic, setMic] = useState<MicState>({ kind: 'off' })
   const [measuring, setMeasuring] = useState(false)
+  /** The strike being measured came too soon after the one before, which was lost. */
+  const [interrupted, setInterrupted] = useState(false)
   const [outcome, setOutcome] = useState<StrikeOutcome | null>(null)
 
   const session = useRef<MicrophoneSession | null>(null)
@@ -114,6 +116,7 @@ export function useTuner() {
     if (!session.current) return
     if (event.type === 'strike') {
       setMeasuring(true)
+      setInterrupted(event.interrupted)
       return
     }
     setMeasuring(false)
@@ -187,6 +190,7 @@ export function useTuner() {
     if (!targets || !analysis.current) return
     const deviations = randomDeviations()
     setMeasuring(true)
+    setInterrupted(false)
     const result = await analysis.current.simulate(targets, deviations)
     setMeasuring(false)
     await finish(targets, result, 'simulation', deviations)
@@ -207,7 +211,7 @@ export function useTuner() {
     playSamples(context, samples, sampleRate)
   }
 
-  return { mic, start, stop, setTarget, measuring, outcome, simulate, playTestTone, analyseSynthetic }
+  return { mic, start, stop, setTarget, measuring, interrupted, outcome, simulate, playTestTone, analyseSynthetic }
 }
 
 export type Tuner = ReturnType<typeof useTuner>

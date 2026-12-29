@@ -1,4 +1,4 @@
-# Handpan Tuner - Spezifikation Phase 1 (v1.7)
+# Handpan Tuner - Spezifikation Phase 1 (v1.8)
 
 21\. Dez. 2026 - @Thierry — Version 1.1 (Entscheidungen aus der Review eingearbeitet)
 22\. Dez. 2026 — Version 1.2 (Stand der Umsetzung: Harmonic umgesetzt, Datenmodell, PWA, Testmodus)
@@ -7,6 +7,7 @@
 23\. Dez. 2026 — Version 1.5 (Oberfläche auf Deutsch und Englisch)
 24\. Dez. 2026 — Version 1.6 (Aufnahme läuft über mehrere Schläge, bis der Stimmer sie stoppt)
 29\. Dez. 2026 — Version 1.7 (F Pygmy als fünfte Skala)
+29\. Dez. 2026 — Version 1.8 (Schläge in kurzen Abständen werden gemessen, statt die laufende Messung zu verwerfen)
 
 ## 1. Akustisches Fachwissen
 
@@ -115,7 +116,7 @@ Phase 1 liefert eine App, die den Zustand eines Handpans visuell und zahlenmäss
 9. Das Ergebnis erscheint statisch, ohne zitterndes Live-Signal. Es wird als Messung gespeichert, und die Delle wird im Diagramm eingefärbt.
 10. Die Aufnahme läuft weiter, und der nächste Schlag wird ohne Klick gemessen. Auch die Delle lässt sich während der Aufnahme wechseln. Der Bildschirm bleibt so lange an, sofern der Browser das unterstützt. Wer hämmert oder spricht, stoppt die Aufnahme, damit kein ungewollter Schlag gemessen wird.
 
-Ein neuer Schlag ersetzt die Anzeige und erzeugt eine neue Messung.
+Ein neuer Schlag ersetzt die Anzeige und erzeugt eine neue Messung. Kommt er, während der letzte noch gemessen wird, zählt der letzte mit dem Klang bis dahin, sofern er nach der Ausblendzeit mindestens 0.5 Sekunden geklungen hat. Sonst wird er verworfen, und die App bittet darum, den Ton etwa 2 Sekunden klingen zu lassen.
 
 Findet die App keinen passenden Ton (falsche Delle angeschlagen, zu leise, zu viel Störgeräusch), zeigt sie «No matching tone detected» statt Zahlen und speichert nichts. Das letzte Ergebnis bleibt sichtbar, und die Aufnahme läuft weiter.
 
@@ -234,7 +235,7 @@ Settings     displayMode, developerMode, lastInstrumentId, installHintDismissed
 - Das Mikrofon wird ohne Browser-Verarbeitung abgegriffen (`echoCancellation`, `noiseSuppression`, `autoGainControl` aus). Das Verhalten muss auf iOS Safari geprüft werden.
 - Da die Sollwerte bekannt sind, sucht die Analyse jeden Peak in einem schmalen Fenster um den Sollwert und interpoliert zwischen den FFT-Bins. Ziel: ±1 Cent Messgenauigkeit bei synthetischen Testsignalen.
 - Frequenzbereich der aktuellen Skalen: F1 ab 138.6 Hz (C#3), F3 bis ca. 1.7 kHz (3 × C#5).
-- Parameter (Schlag-Schwelle, Ausblendzeit, Analysedauer) liegen zentral an einer Stelle und sind leicht anpassbar. Aktuelle Werte: Ausblendzeit 0.5 s, Analysedauer 2.5 s, Suchfenster ±60 Cent um den Sollwert, Peak mindestens 20 dB über dem Rauschen, F1 höchstens 30 dB unter dem stärksten Peak, F1 nach dem Schlag lauter als davor (sonst klingt die Delle nur nach, und das Geräusch zählt nicht als Schlag), Schlag-Erkennung bei einem Anstieg um 6 dB. Alle Werte sind vorläufig und müssen am echten Handpan bestätigt werden.
+- Parameter (Schlag-Schwelle, Ausblendzeit, Analysedauer) liegen zentral an einer Stelle und sind leicht anpassbar. Aktuelle Werte: Ausblendzeit 0.5 s, Analysedauer 2.5 s (mindestens 0.5 s, wenn der nächste Schlag früher kommt), Suchfenster ±60 Cent um den Sollwert, Peak mindestens 20 dB über dem Rauschen, F1 höchstens 30 dB unter dem stärksten Peak, F1 nach dem Schlag lauter als davor (sonst klingt die Delle nur nach, und das Geräusch zählt nicht als Schlag), Schlag-Erkennung bei einem Anstieg um 6 dB. Alle Werte sind vorläufig und müssen am echten Handpan bestätigt werden.
 - Schlag-Erkennung und Analyse laufen in einem Web Worker, damit die Oberfläche während der Analyse flüssig bleibt.
 - Mitschwingende Nachbarfelder, vor allem Oktavfelder, können F2 und F3 verfälschen. Die App weist darauf hin, Nachbarfelder abzudämpfen.
 - Ein Entwicklermodus zeigt zusätzlich Hz-Werte und Rohdaten. Er ist nur für die Entwicklung gedacht und im normalen UI nicht sichtbar.

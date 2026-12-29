@@ -213,6 +213,7 @@ export const en = {
     onHint: 'Select the field you want to tune.',
     measuring: (note: string) => `Measuring ${note}…`,
     measuringHint: 'Keep quiet until the result appears.',
+    interruptedHint: 'Interrupted too early. Let the tone ring for about 2 seconds after the strike.',
     strike: (note: string) => `Strike ${note} and let it ring`,
     strikeHint: 'Mute neighbouring fields for a clean reading.',
   },

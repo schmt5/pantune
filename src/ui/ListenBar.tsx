@@ -6,6 +6,8 @@ interface ListenBarProps {
   mic: MicState
   field: string | null
   measuring: boolean
+  /** The strike being measured cut off the one before. */
+  interrupted: boolean
   onStart(): void
   onStop(): void
 }
@@ -14,7 +16,7 @@ interface ListenBarProps {
  * Microphone and what to do next, in one bar at the bottom of the screen where the
  * thumb reaches it.
  */
-export function ListenBar({ mic, field, measuring, onStart, onStop }: ListenBarProps) {
+export function ListenBar({ mic, field, measuring, interrupted, onStart, onStop }: ListenBarProps) {
   const { t } = useI18n()
   const note = field && formatNote(field)
 
@@ -62,7 +64,13 @@ export function ListenBar({ mic, field, measuring, onStart, onStop }: ListenBarP
           {note === null ? t.listen.on : measuring ? t.listen.measuring(note) : t.listen.strike(note)}
         </span>
         <span className="listen-bar__hint">
-          {measuring ? t.listen.measuringHint : note ? t.listen.strikeHint : t.listen.onHint}
+          {measuring
+            ? interrupted
+              ? t.listen.interruptedHint
+              : t.listen.measuringHint
+            : note
+              ? t.listen.strikeHint
+              : t.listen.onHint}
         </span>
       </div>
       <button type="button" className="button button--primary listen-bar__toggle" onClick={onStop}>

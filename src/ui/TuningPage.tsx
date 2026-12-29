@@ -48,7 +48,7 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
   const scale = instrument && findScale(instrument.scaleId)
   if (!instrument || !scale) return <NotFound />
 
-  const { mic, measuring, outcome } = tuner
+  const { mic, measuring, interrupted, outcome } = tuner
   const showIntro = isUnusedStarter(instrument, session) && selectedField === null
   const latestOfField = measurements.filter((m) => m.field === selectedField).at(-1)
   const fieldOutcome =
@@ -91,6 +91,7 @@ export function TuningPage({ instrumentId, tuner, settings }: TuningPageProps) {
             mic={mic}
             field={selectedField}
             measuring={measuring}
+            interrupted={interrupted}
             onStart={tuner.start}
             onStop={tuner.stop}
           />

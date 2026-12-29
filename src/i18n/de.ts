@@ -207,6 +207,7 @@ export const de: Messages = {
     onHint: 'Wähle das Feld, das du stimmen möchtest.',
     measuring: (note) => `${note} wird gemessen…`,
     measuringHint: 'Bleib leise, bis das Ergebnis erscheint.',
+    interruptedHint: 'Zu früh unterbrochen. Lass den Ton nach dem Schlag etwa 2 Sekunden klingen.',
     strike: (note) => `Schlag ${note} an und lass es ausklingen`,
     strikeHint: 'Dämpfe die Nachbarfelder für eine saubere Messung.',
   },
