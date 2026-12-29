@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cents, noteFrequency, noteToMidi, partialTargets, shiftCents } from './music'
-import { SCALES, scaleNotes } from './scales'
+import { findScale, type Scale, SCALES, scaleNotes } from './scales'
 
 describe('noteFrequency', () => {
   it('uses A4 as reference pitch', () => {
@@ -44,8 +44,8 @@ describe('cents', () => {
 })
 
 describe('SCALES', () => {
-  it('has four 9-note scales whose notes rise from the ding', () => {
-    expect(SCALES).toHaveLength(4)
+  it('has five 9-note scales whose notes rise from the ding', () => {
+    expect(SCALES).toHaveLength(5)
     for (const scale of SCALES) {
       const frequencies = scaleNotes(scale).map((note) => noteFrequency(note))
       expect(frequencies).toHaveLength(9)
@@ -53,5 +53,10 @@ describe('SCALES', () => {
         expect(frequencies[i]).toBeGreaterThan(frequencies[i - 1])
       }
     }
+  })
+
+  it('has the F Pygmy one semitone below the F# Pygmy', () => {
+    const midi = (id: string) => scaleNotes(findScale(id) as Scale).map(noteToMidi)
+    expect(midi('f-pygmy')).toEqual(midi('f-sharp-pygmy').map((note) => note - 1))
   })
 })

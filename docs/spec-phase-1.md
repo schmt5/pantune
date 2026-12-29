@@ -1,4 +1,4 @@
-# Handpan Tuner - Spezifikation Phase 1 (v1.6)
+# Handpan Tuner - Spezifikation Phase 1 (v1.7)
 
 21\. Dez. 2026 - @Thierry — Version 1.1 (Entscheidungen aus der Review eingearbeitet)
 22\. Dez. 2026 — Version 1.2 (Stand der Umsetzung: Harmonic umgesetzt, Datenmodell, PWA, Testmodus)
@@ -6,6 +6,7 @@
 23\. Dez. 2026 — Version 1.4 (Instrument im App-Header, Diagramm zuoberst, darunter Instrument 1/3 und Werte 2/3, Session zuunterst; Werte immer als Verlauf mit einer Kurve pro Teilton)
 23\. Dez. 2026 — Version 1.5 (Oberfläche auf Deutsch und Englisch)
 24\. Dez. 2026 — Version 1.6 (Aufnahme läuft über mehrere Schläge, bis der Stimmer sie stoppt)
+29\. Dez. 2026 — Version 1.7 (F Pygmy als fünfte Skala)
 
 ## 1. Akustisches Fachwissen
 
@@ -174,7 +175,7 @@ Der Stimmer sieht auf einen Blick: Wo ist der Peak? Trifft er die Ziellinie?
 
 ### Skala, Delle und Referenzton
 
-Zur Auswahl stehen 4 Skalen, je in der verbreiteten Variante mit 9 Tönen (Ding + 8 Tonfelder):
+Zur Auswahl stehen 5 Skalen, je in der verbreiteten Variante mit 9 Tönen (Ding + 8 Tonfelder):
 
 | Skala | Ding | Tonfelder (tief → hoch) |
 | --- | --- | --- |
@@ -182,6 +183,7 @@ Zur Auswahl stehen 4 Skalen, je in der verbreiteten Variante mit 9 Tönen (Ding 
 | C# Kurd | C#3 | G#3 A3 B3 C#4 D#4 E4 F#4 G#4 |
 | D Celtic | D3 | A3 C4 D4 E4 F4 G4 A4 C5 |
 | F# Pygmy | F#3 | G#3 A3 C#4 E4 F#4 G#4 A4 C#5 |
+| F Pygmy | F3 | G3 Ab3 C4 Eb4 F4 G4 Ab4 C5 |
 
 Das Handpan-Diagramm zeigt eine runde bzw. ovale Fläche mit dem Ding in der Mitte. Die Tonfelder liegen im Kreis darum: Das tiefste liegt unten auf der Spielerseite, die weiteren folgen im Zickzack links/rechts nach oben. Jedes Feld ist mit seinem Notennamen beschriftet und anklickbar.
 

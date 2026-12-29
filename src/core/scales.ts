@@ -33,6 +33,12 @@ export const SCALES: readonly Scale[] = [
     ding: 'F#3',
     fields: ['G#3', 'A3', 'C#4', 'E4', 'F#4', 'G#4', 'A4', 'C#5'],
   },
+  {
+    id: 'f-pygmy',
+    name: 'F Pygmy',
+    ding: 'F3',
+    fields: ['G3', 'Ab3', 'C4', 'Eb4', 'F4', 'G4', 'Ab4', 'C5'],
+  },
 ]
 
 /** The most common scale, preselected for new instruments. */
